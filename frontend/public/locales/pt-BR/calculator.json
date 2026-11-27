@@ -1,0 +1,73 @@
+{
+  "title": "Calculadora",
+  "display": {
+    "label": "Resultado",
+    "expressionLabel": "Expressão",
+    "pending": "Calculando…"
+  },
+  "keypad": {
+    "label": "Teclado"
+  },
+  "keys": {
+    "digit0": "0",
+    "digit1": "1",
+    "digit2": "2",
+    "digit3": "3",
+    "digit4": "4",
+    "digit5": "5",
+    "digit6": "6",
+    "digit7": "7",
+    "digit8": "8",
+    "digit9": "9",
+    "decimal": "Vírgula decimal",
+    "add": "Somar",
+    "subtract": "Subtrair",
+    "multiply": "Multiplicar",
+    "divide": "Dividir",
+    "power": "Potência",
+    "percentage": "Por cento de",
+    "sqrt": "Raiz quadrada",
+    "toggleSign": "Inverter sinal",
+    "backspace": "Apagar último dígito",
+    "clear": "Limpar",
+    "equals": "Igual"
+  },
+  "operations": {
+    "add": "Adição",
+    "subtract": "Subtração",
+    "multiply": "Multiplicação",
+    "divide": "Divisão",
+    "power": "Potenciação",
+    "percentage": "Porcentagem",
+    "sqrt": "Raiz quadrada"
+  },
+  "expression": {
+    "incomplete": {
+      "add": "{{left}} +",
+      "subtract": "{{left}} −",
+      "multiply": "{{left}} ×",
+      "divide": "{{left}} ÷",
+      "power": "{{left}} ^",
+      "percentage": "{{left}}% de"
+    },
+    "binary": {
+      "add": "{{left}} + {{right}}",
+      "subtract": "{{left}} − {{right}}",
+      "multiply": "{{left}} × {{right}}",
+      "divide": "{{left}} ÷ {{right}}",
+      "power": "{{left}} ^ {{right}}",
+      "percentage": "{{left}}% de {{right}}"
+    },
+    "unary": {
+      "sqrt": "√{{operand}}"
+    }
+  },
+  "errors": {
+    "unsupported_operation": "Esta operação não é suportada.",
+    "invalid_operand_count": "Esta operação recebeu a quantidade errada de números.",
+    "division_by_zero": "Não é possível dividir por zero.",
+    "negative_square_root": "Não existe raiz quadrada real de número negativo.",
+    "undefined_result": "O resultado é indefinido.",
+    "result_out_of_range": "O resultado é grande demais para ser exibido."
+  }
+}

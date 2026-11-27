@@ -1,0 +1,73 @@
+{
+  "title": "Calculator",
+  "display": {
+    "label": "Result",
+    "expressionLabel": "Expression",
+    "pending": "Calculating…"
+  },
+  "keypad": {
+    "label": "Keypad"
+  },
+  "keys": {
+    "digit0": "0",
+    "digit1": "1",
+    "digit2": "2",
+    "digit3": "3",
+    "digit4": "4",
+    "digit5": "5",
+    "digit6": "6",
+    "digit7": "7",
+    "digit8": "8",
+    "digit9": "9",
+    "decimal": "Decimal point",
+    "add": "Add",
+    "subtract": "Subtract",
+    "multiply": "Multiply",
+    "divide": "Divide",
+    "power": "Power",
+    "percentage": "Percent of",
+    "sqrt": "Square root",
+    "toggleSign": "Change sign",
+    "backspace": "Delete last digit",
+    "clear": "Clear",
+    "equals": "Equals"
+  },
+  "operations": {
+    "add": "Addition",
+    "subtract": "Subtraction",
+    "multiply": "Multiplication",
+    "divide": "Division",
+    "power": "Power",
+    "percentage": "Percentage",
+    "sqrt": "Square root"
+  },
+  "expression": {
+    "incomplete": {
+      "add": "{{left}} +",
+      "subtract": "{{left}} −",
+      "multiply": "{{left}} ×",
+      "divide": "{{left}} ÷",
+      "power": "{{left}} ^",
+      "percentage": "{{left}}% of"
+    },
+    "binary": {
+      "add": "{{left}} + {{right}}",
+      "subtract": "{{left}} − {{right}}",
+      "multiply": "{{left}} × {{right}}",
+      "divide": "{{left}} ÷ {{right}}",
+      "power": "{{left}} ^ {{right}}",
+      "percentage": "{{left}}% of {{right}}"
+    },
+    "unary": {
+      "sqrt": "√{{operand}}"
+    }
+  },
+  "errors": {
+    "unsupported_operation": "This operation is not supported.",
+    "invalid_operand_count": "This operation got the wrong number of numbers.",
+    "division_by_zero": "Cannot divide by zero.",
+    "negative_square_root": "Cannot take the square root of a negative number.",
+    "undefined_result": "The result is undefined.",
+    "result_out_of_range": "The result is too large to show."
+  }
+}

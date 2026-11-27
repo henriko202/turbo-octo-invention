@@ -1,0 +1,25 @@
+{
+  "app": {
+    "title": "Calculadora"
+  },
+  "routeError": {
+    "notFoundTitle": "Página não encontrada",
+    "notFoundDescription": "A página que você procura não existe.",
+    "unexpectedTitle": "Algo deu errado",
+    "unexpectedDescription": "Ocorreu um erro inesperado. Recarregue a página para tentar novamente.",
+    "backHome": "Voltar para a calculadora"
+  },
+  "errors": {
+    "network_error": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+    "timeout": "O servidor demorou demais para responder. Tente novamente.",
+    "invalid_request": "Não foi possível enviar este cálculo.",
+    "invalid_response": "O servidor enviou uma resposta inesperada.",
+    "unknown_error": "Algo deu errado. Tente novamente.",
+    "invalid_json": "O servidor não conseguiu ler a requisição.",
+    "payload_too_large": "A requisição é grande demais.",
+    "unsupported_media_type": "O formato da requisição não é suportado.",
+    "not_found": "O recurso solicitado não foi encontrado.",
+    "method_not_allowed": "Esta ação não é permitida.",
+    "internal_error": "O servidor encontrou um problema. Tente novamente mais tarde."
+  }
+}

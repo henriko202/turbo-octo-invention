@@ -1,0 +1,25 @@
+{
+  "app": {
+    "title": "Calculator"
+  },
+  "routeError": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you are looking for does not exist.",
+    "unexpectedTitle": "Something went wrong",
+    "unexpectedDescription": "An unexpected error occurred. Reload the page to try again.",
+    "backHome": "Back to the calculator"
+  },
+  "errors": {
+    "network_error": "Could not reach the server. Check your connection and try again.",
+    "timeout": "The server took too long to respond. Try again.",
+    "invalid_request": "This calculation could not be sent.",
+    "invalid_response": "The server sent an unexpected response.",
+    "unknown_error": "Something went wrong. Try again.",
+    "invalid_json": "The server could not read the request.",
+    "payload_too_large": "The request is too large.",
+    "unsupported_media_type": "The request format is not supported.",
+    "not_found": "The requested resource was not found.",
+    "method_not_allowed": "This action is not allowed.",
+    "internal_error": "The server ran into a problem. Try again later."
+  }
+}
