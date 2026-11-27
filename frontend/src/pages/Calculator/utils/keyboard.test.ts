@@ -31,7 +31,7 @@ describe('keyFromKeyboardEvent', () => {
     ['*', { type: 'binaryOperation', operation: 'multiply' }],
     ['/', { type: 'binaryOperation', operation: 'divide' }],
     ['^', { type: 'binaryOperation', operation: 'power' }],
-    ['%', { type: 'binaryOperation', operation: 'percentage' }],
+    ['%', { type: 'percentage' }],
     ['Enter', { type: 'equals' }],
     ['=', { type: 'equals' }],
     ['Backspace', { type: 'backspace' }],
@@ -67,6 +67,8 @@ describe('keyFromKeyboardEvent', () => {
   it('ignores auto-repeat except for backspace', () => {
     expect(keyFromKeyboardEvent(keyEvent('Enter', { repeat: true }))).toBeNull()
     expect(keyFromKeyboardEvent(keyEvent('5', { repeat: true }))).toBeNull()
+    // `%` sends a request, like `=`.
+    expect(keyFromKeyboardEvent(keyEvent('%', { repeat: true }))).toBeNull()
     expect(keyFromKeyboardEvent(keyEvent('Backspace', { repeat: true }))).toEqual({
       type: 'backspace',
     })

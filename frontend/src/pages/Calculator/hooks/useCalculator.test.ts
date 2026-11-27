@@ -12,6 +12,7 @@ const ADD: CalculatorKey = { type: 'binaryOperation', operation: 'add' }
 const DIVIDE: CalculatorKey = { type: 'binaryOperation', operation: 'divide' }
 const MULTIPLY: CalculatorKey = { type: 'binaryOperation', operation: 'multiply' }
 const SQRT: CalculatorKey = { type: 'unaryOperation', operation: 'sqrt' }
+const PERCENTAGE: CalculatorKey = { type: 'percentage' }
 const EQUALS: CalculatorKey = { type: 'equals' }
 const CLEAR: CalculatorKey = { type: 'clear' }
 
@@ -99,6 +100,36 @@ describe('useCalculator', () => {
         status: 'completed',
         calculation: { operation: 'sqrt', operands: [20] },
       })
+    })
+  })
+
+  it('adds a percentage like Windows Calculator: 150 + 10 % shows 15, then = shows 165', async () => {
+    const { result, press } = renderCalculator()
+
+    press(digit('1'), digit('5'), digit('0'), ADD, digit('1'), digit('0'), PERCENTAGE)
+    expect(result.current.isPending).toBe(true)
+    expect(result.current.expression).toEqual({
+      status: 'evaluating',
+      calculation: { operation: 'percentage', operands: [10, 150] },
+    })
+
+    await waitFor(() => {
+      expect(result.current.display).toEqual({ kind: 'value', value: 15 })
+    })
+    expect(result.current.expression).toEqual({
+      status: 'incomplete',
+      operation: 'add',
+      left: 150,
+      right: 15,
+    })
+
+    press(EQUALS)
+    await waitFor(() => {
+      expect(result.current.display).toEqual({ kind: 'value', value: 165 })
+    })
+    expect(result.current.expression).toEqual({
+      status: 'completed',
+      calculation: { operation: 'add', operands: [150, 15], result: 165 },
     })
   })
 

@@ -7,10 +7,10 @@ import { cn } from '@/lib/utils'
 
 import {
   CALCULATOR_KEYS,
-  type BinaryOperation,
   type CalculatorKey,
   type CalculatorKeyDefinition,
   type CalculatorKeyId,
+  type InfixOperation,
 } from '../domain'
 
 type KeyTier = 'digit' | 'utility' | 'operator' | 'destructive' | 'primary'
@@ -118,7 +118,7 @@ export interface CalculatorKeypadProps {
   /** Active locale decimal separator (`.` in `en`, `,` in `pt-BR`). */
   readonly decimalSeparator: string
   /** Currently selected pending binary operator, highlighted visually on the keypad. */
-  readonly activeOperation: BinaryOperation | null
+  readonly activeOperation: InfixOperation | null
   /** Key id briefly highlighted to echo a physical keyboard press. */
   readonly activeKeyId: CalculatorKeyId | null
   /** Invoked when any key is activated by pointer or keyboard. */

@@ -8,6 +8,7 @@ import {
   CALCULATOR_ERROR_CODES,
   CALCULATOR_ERROR_TRANSLATION_KEYS,
   CALCULATOR_KEYS,
+  INFIX_OPERATIONS,
   OPERATIONS,
   OPERATION_TRANSLATION_KEYS,
   UNARY_OPERATIONS,
@@ -30,6 +31,13 @@ describe('operations', () => {
     ])
     expect([...BINARY_OPERATIONS, ...UNARY_OPERATIONS].sort()).toEqual([...OPERATIONS].sort())
     expect(operationSchema.safeParse('modulo').success).toBe(false)
+  })
+
+  it('selects every binary operation but percentage with an operator key', () => {
+    expect(INFIX_OPERATIONS).toEqual(['add', 'subtract', 'multiply', 'divide', 'power'])
+    expect(BINARY_OPERATIONS.filter((operation) => operation !== 'percentage')).toEqual([
+      ...INFIX_OPERATIONS,
+    ])
   })
 })
 
@@ -74,10 +82,23 @@ describe('calculationResultSchema', () => {
 })
 
 describe('keys', () => {
-  it('defines one key per digit, operation and command, with unique ids', () => {
+  it('defines one key per digit, operator, unary operation, percentage and command, with unique ids', () => {
     const ids = CALCULATOR_KEYS.map(({ id }) => id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toHaveLength(10 + 1 + OPERATIONS.length + 4)
+    expect(ids).toHaveLength(10 + 1 + INFIX_OPERATIONS.length + UNARY_OPERATIONS.length + 1 + 4)
+    expect(ids).toHaveLength(22)
+  })
+
+  it('makes % its own key, keeping the percentage id', () => {
+    expect(CALCULATOR_KEYS.find(({ id }) => id === 'percentage')).toEqual({
+      id: 'percentage',
+      key: { type: 'percentage' },
+      labelKey: 'calculator:keys.percentage',
+    })
+    expect(CALCULATOR_KEYS.map(({ key }) => key)).not.toContainEqual({
+      type: 'binaryOperation',
+      operation: 'percentage',
+    })
   })
 
   it('derives each id from its key', () => {

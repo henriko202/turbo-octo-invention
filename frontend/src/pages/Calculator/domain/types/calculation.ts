@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import { BINARY_OPERATIONS, OPERATIONS, UNARY_OPERATIONS } from '../constants/operations'
+import {
+  BINARY_OPERATIONS,
+  OPERATIONS,
+  UNARY_OPERATIONS,
+  type INFIX_OPERATIONS,
+} from '../constants/operations'
 
 export const operationSchema = z.enum(OPERATIONS)
 export const binaryOperationSchema = z.enum(BINARY_OPERATIONS)
@@ -8,8 +13,13 @@ export const unaryOperationSchema = z.enum(UNARY_OPERATIONS)
 
 /** Any operation of `POST /calculations`. */
 export type Operation = z.infer<typeof operationSchema>
-/** An operation written between two operands (`12 × 3`). */
+/** An operation of the API that takes two operands (`12 × 3`, `25% of 150`). */
 export type BinaryOperation = z.infer<typeof binaryOperationSchema>
+/**
+ * A binary operation an operator key selects and the expression shows between its operands
+ * (`12 × 3`). Every one but `percentage`, which the `%` key applies to a single operand.
+ */
+export type InfixOperation = (typeof INFIX_OPERATIONS)[number]
 /** An operation applied to a single operand (`√9`). */
 export type UnaryOperation = z.infer<typeof unaryOperationSchema>
 

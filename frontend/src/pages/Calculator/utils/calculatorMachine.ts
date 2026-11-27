@@ -1,11 +1,11 @@
 import type {
-  BinaryOperation,
   CalculationRequest,
   CalculationResult,
   CalculatorDisplay,
   CalculatorErrorCode,
   CalculatorKey,
   Digit,
+  InfixOperation,
   UnaryOperation,
 } from '../domain'
 import {
@@ -28,10 +28,14 @@ import {
  * user cleared, or the response is out of order) are ignored.
  *
  * Math lives on the server: the machine never computes a result. The only local arithmetic is
- * the sign toggle, which is part of typing a number.
+ * the sign toggle, which is part of typing a number. Even `%`, which looks like local
+ * arithmetic, is a `percentage` request (see `applyPercentage`).
  */
 
-/** An operand being typed (`entry`) or already a number (`value`, e.g. a result or a square root). */
+/**
+ * An operand being typed (`entry`) or already a number (`value`: a result, a square root or a
+ * percentage).
+ */
 export type Operand = CalculatorDisplay
 
 /** Typing the left operand. Initial phase, with entry `0`. */
@@ -44,14 +48,14 @@ export interface EnteringLeftPhase {
 export interface OperatorSelectedPhase {
   readonly status: 'operatorSelected'
   readonly left: number
-  readonly operation: BinaryOperation
+  readonly operation: InfixOperation
 }
 
-/** Typing the right operand. */
+/** Typing the right operand, or showing it after `√` or `%` replaced it by a computed value. */
 export interface EnteringRightPhase {
   readonly status: 'enteringRight'
   readonly left: number
-  readonly operation: BinaryOperation
+  readonly operation: InfixOperation
   readonly operand: Operand
 }
 
@@ -67,12 +71,12 @@ export type SettledPhase =
 
 /** Where the result of an in-flight calculation goes once it arrives. */
 export type Continuation =
-  /** Show it as the result of the calculation (equals, or `√` on the left operand / a result). */
+  /** Show it as the result of the calculation (equals, or `√` / `%` with no operator chosen). */
   | { readonly kind: 'showResult' }
   /** Use it as the left operand with `operation` pending (chaining, or `√` after an operator). */
-  | { readonly kind: 'selectOperator'; readonly operation: BinaryOperation }
-  /** Use it as the right operand of `left operation …` (`√` on the right operand). */
-  | { readonly kind: 'replaceRight'; readonly left: number; readonly operation: BinaryOperation }
+  | { readonly kind: 'selectOperator'; readonly operation: InfixOperation }
+  /** Use it as the right operand of `left operation …` (`√` on the right operand, or `%`). */
+  | { readonly kind: 'replaceRight'; readonly left: number; readonly operation: InfixOperation }
 
 /** A calculation is in flight. Every key but clear is ignored. */
 export interface EvaluatingPhase {
@@ -207,7 +211,8 @@ function pressKey(state: CalculatorState, key: CalculatorKey): Transition {
     case 'failed': {
       // Typing a number starts over. Any other key clears the error and acts, in the same press,
       // on the expression as it was before the failed calculation: an operator applies to the
-      // operand that is still shown, backspace and the sign key correct it, equals retries.
+      // operand that is still shown, `√` and `%` convert it, backspace and the sign key correct
+      // it, equals retries.
       if (key.type === 'digit' || key.type === 'decimal') {
         return pressInSettledPhase(state, INITIAL_PHASE, key)
       }
@@ -237,6 +242,8 @@ function pressInSettledPhase(
       return selectOperation(state, phase, key.operation)
     case 'unaryOperation':
       return applyUnaryOperation(state, phase, key.operation)
+    case 'percentage':
+      return applyPercentage(state, phase)
     case 'equals':
       return phase.status === 'enteringRight'
         ? evaluate(state, phase, binaryCalculation(phase), { kind: 'showResult' })
@@ -310,7 +317,7 @@ function negate(value: number): number {
 function selectOperation(
   state: CalculatorState,
   phase: SettledPhase,
-  operation: BinaryOperation,
+  operation: InfixOperation,
 ): Transition {
   switch (phase.status) {
     case 'enteringLeft':
@@ -365,6 +372,52 @@ function applyUnaryOperation(
   }
 }
 
+/**
+ * `%` converts the value shown in place, like `√`, the way Windows Calculator does:
+ *
+ * - After `+` or `−` it becomes that percent of the left operand, so "add 25%" means what it
+ *   says: `150 + 25 %` → `150 + 37.5`.
+ * - After any other operator it becomes the plain fraction: `150 × 25 %` → `150 × 0.25`.
+ * - Right after an operator the value shown is the left operand, and that is what converts:
+ *   `150 + %` → `150 + 225`.
+ * - With no operator there is nothing to take a percentage of, so it becomes `0`, shown as a
+ *   result.
+ *
+ * The server still does the math: each case is the API's `percentage [percent, base]`
+ * (`percent × base ÷ 100`), with base `0` when there is no operator.
+ */
+function applyPercentage(state: CalculatorState, phase: SettledPhase): Transition {
+  switch (phase.status) {
+    case 'enteringLeft':
+      return evaluate(state, phase, percentageCalculation(valueOf(phase.operand), 0), {
+        kind: 'showResult',
+      })
+    case 'showingResult':
+      return evaluate(state, phase, percentageCalculation(phase.calculation.result, 0), {
+        kind: 'showResult',
+      })
+    case 'operatorSelected':
+      return evaluate(
+        state,
+        phase,
+        percentageCalculation(phase.left, percentageBase(phase.left, phase.operation)),
+        { kind: 'replaceRight', left: phase.left, operation: phase.operation },
+      )
+    case 'enteringRight':
+      return evaluate(
+        state,
+        phase,
+        percentageCalculation(valueOf(phase.operand), percentageBase(phase.left, phase.operation)),
+        { kind: 'replaceRight', left: phase.left, operation: phase.operation },
+      )
+  }
+}
+
+/** What `%` takes a percentage of: the left operand for `+` and `−`, else 1 (a plain fraction). */
+function percentageBase(left: number, operation: InfixOperation): number {
+  return operation === 'add' || operation === 'subtract' ? left : 1
+}
+
 /** No number has been typed yet: the entry is still its initial zero, with or without a sign. */
 function isUntouchedEntry(operand: Operand): boolean {
   return operand.kind === 'entry' && isZeroEntry(operand.entry)
@@ -380,4 +433,9 @@ function binaryCalculation(phase: EnteringRightPhase): CalculationRequest {
 
 function unaryCalculation(operation: UnaryOperation, operand: number): CalculationRequest {
   return { operation, operands: [operand] }
+}
+
+/** `percent`% of `base`, as the API defines it. */
+function percentageCalculation(percent: number, base: number): CalculationRequest {
+  return { operation: 'percentage', operands: [percent, base] }
 }

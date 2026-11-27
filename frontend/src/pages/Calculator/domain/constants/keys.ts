@@ -1,7 +1,7 @@
 import type { TranslationKey } from '@/lib/i18n/config'
 
 import type { CalculatorKey, CalculatorKeyId } from '../types/keys'
-import { BINARY_OPERATIONS, UNARY_OPERATIONS } from './operations'
+import { INFIX_OPERATIONS, UNARY_OPERATIONS } from './operations'
 
 export const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 
@@ -19,16 +19,15 @@ function define(id: CalculatorKeyId, key: CalculatorKey): CalculatorKeyDefinitio
 }
 
 /**
- * Every key of the keypad, grouped by kind (digits, decimal point, binary operations, unary
- * operations, then commands). The order is not a layout: the UI arranges the grid.
+ * Every key of the keypad, grouped by kind (digits, decimal point, operators, unary operations,
+ * percentage, then commands). The order is not a layout: the UI arranges the grid.
  */
 export const CALCULATOR_KEYS: readonly CalculatorKeyDefinition[] = [
   ...DIGITS.map((digit) => define(`digit${digit}`, { type: 'digit', digit })),
   define('decimal', { type: 'decimal' }),
-  ...BINARY_OPERATIONS.map((operation) =>
-    define(operation, { type: 'binaryOperation', operation }),
-  ),
+  ...INFIX_OPERATIONS.map((operation) => define(operation, { type: 'binaryOperation', operation })),
   ...UNARY_OPERATIONS.map((operation) => define(operation, { type: 'unaryOperation', operation })),
+  define('percentage', { type: 'percentage' }),
   define('toggleSign', { type: 'toggleSign' }),
   define('backspace', { type: 'backspace' }),
   define('clear', { type: 'clear' }),

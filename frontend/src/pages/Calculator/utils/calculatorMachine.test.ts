@@ -12,7 +12,7 @@ import {
 
 /**
  * Tiny DSL: `press(state, '1 2 + 3 =')` presses each space-separated token. Tokens: digits,
- * `.`, `+ - * / ^ %`, `sqrt`, `=`, `+/-` (toggle sign), `<` (backspace), `C` (clear).
+ * `.`, `+ - * / ^`, `%`, `sqrt`, `=`, `+/-` (toggle sign), `<` (backspace), `C` (clear).
  */
 const TOKENS: Readonly<Record<string, CalculatorKey>> = {
   '.': { type: 'decimal' },
@@ -21,7 +21,7 @@ const TOKENS: Readonly<Record<string, CalculatorKey>> = {
   '*': { type: 'binaryOperation', operation: 'multiply' },
   '/': { type: 'binaryOperation', operation: 'divide' },
   '^': { type: 'binaryOperation', operation: 'power' },
-  '%': { type: 'binaryOperation', operation: 'percentage' },
+  '%': { type: 'percentage' },
   sqrt: { type: 'unaryOperation', operation: 'sqrt' },
   '=': { type: 'equals' },
   '+/-': { type: 'toggleSign' },
@@ -163,7 +163,7 @@ describe('calculatorMachine', () => {
       })
     })
 
-    it.each(['+', '*', '/', '^', '%'])('does not treat %s as a sign', (token) => {
+    it.each(['+', '*', '/', '^'])('does not treat %s as a sign', (token) => {
       expect(phaseOf(typed(token))).toMatchObject({ status: 'operatorSelected', left: 0 })
     })
 
@@ -251,7 +251,10 @@ describe('calculatorMachine', () => {
       const { state, command } = press(typed('1 6 *'), 'sqrt')
 
       expect(command?.calculation).toEqual({ operation: 'sqrt', operands: [16] })
-      expect(evaluating(state).continuation).toEqual({ kind: 'selectOperator', operation: 'multiply' })
+      expect(evaluating(state).continuation).toEqual({
+        kind: 'selectOperator',
+        operation: 'multiply',
+      })
       expect(phaseOf(succeed(state, 4))).toEqual({
         status: 'operatorSelected',
         left: 4,
@@ -297,7 +300,10 @@ describe('calculatorMachine', () => {
       const { state, command } = press(right, '*')
 
       expect(command?.calculation).toEqual({ operation: 'add', operands: [12, 3] })
-      expect(evaluating(state).continuation).toEqual({ kind: 'selectOperator', operation: 'multiply' })
+      expect(evaluating(state).continuation).toEqual({
+        kind: 'selectOperator',
+        operation: 'multiply',
+      })
       expect(phaseOf(succeed(state, 15))).toEqual({
         status: 'operatorSelected',
         left: 15,
@@ -466,34 +472,100 @@ describe('calculatorMachine', () => {
       })
     })
 
-    it.each(['+', '*', '=', 'sqrt', '+/-', '<'])(
-      'only dismisses the error on %s, restoring the expression without applying the key',
+    it.each(ALL_TOKENS_BUT_CLEAR.filter((token) => !/^[\d.]$/.test(token)))(
+      'applies %s in one press, exactly as before the failed calculation',
       (token) => {
-        const { state, command } = press(failed, token)
-        expect(state.phase).toBe(beforeEquals.phase)
-        expect(command).toBeNull()
+        // `1 ÷ 0` as it was, with the failed request's id already spent.
+        const restored: CalculatorState = {
+          phase: beforeEquals.phase,
+          lastRequestId: failed.lastRequestId,
+        }
+        const expected = press(restored, token)
+        const actual = press(failed, token)
+
+        expect(actual.state).toEqual(expected.state)
+        expect(actual.command).toEqual(expected.command)
+        expect(actual.state.phase.status).not.toBe('failed')
       },
     )
 
-    it('lets the user fix the operand and retry after dismissing', () => {
-      const { command } = press(failed, '< < 4 =')
-      expect(command).toEqual({ requestId: 2, calculation: { operation: 'divide', operands: [1, 4] } })
+    it('retries the failed calculation on equals', () => {
+      const { state, command } = press(failed, '=')
+      expect(command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'divide', operands: [1, 0] },
+      })
+      expect(state.phase).toMatchObject({ status: 'evaluating', previous: beforeEquals.phase })
+    })
+
+    it('lets the user fix the operand and retry', () => {
+      expect(phaseOf(press(failed, '<').state)).toEqual(beforeEquals.phase)
+      expect(press(failed, '+/- < 4 =').command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'divide', operands: [1, 4] },
+      })
     })
 
     it('restores a chained expression to before the operator that failed', () => {
       const before = typed('9 9 ^ 9 9 9')
       const chainedFailure = fail(press(before, '*').state, 'result_out_of_range')
-      expect(press(chainedFailure, '*').state.phase).toBe(before.phase)
+      expect(phaseOf(press(chainedFailure, '<').state)).toEqual({
+        status: 'enteringRight',
+        left: 99,
+        operation: 'power',
+        operand: entry('99'),
+      })
     })
 
-    it('restores the operand of a failed square root', () => {
+    describe('after a failed square root', () => {
       const before = typed('+/- 4')
       const sqrtFailure = fail(press(before, 'sqrt').state, 'negative_square_root')
-      expect(sqrtFailure.phase).toMatchObject({
-        status: 'failed',
-        calculation: { operation: 'sqrt', operands: [-4] },
+
+      it('keeps the operand', () => {
+        expect(sqrtFailure.phase).toMatchObject({
+          status: 'failed',
+          calculation: { operation: 'sqrt', operands: [-4] },
+          previous: before.phase,
+        })
       })
-      expect(press(sqrtFailure, '+/-').state.phase).toBe(before.phase)
+
+      it('selects an operator for it in one press', () => {
+        expect(press(sqrtFailure, '^')).toMatchObject({
+          state: { phase: { status: 'operatorSelected', left: -4, operation: 'power' } },
+          command: null,
+        })
+      })
+
+      it('changes its sign in one press', () => {
+        expect(phaseOf(press(sqrtFailure, '+/-').state)).toEqual({
+          status: 'enteringLeft',
+          operand: entry('4'),
+        })
+      })
+
+      it('only clears the error on equals, which has nothing to calculate', () => {
+        const { state, command } = press(sqrtFailure, '=')
+        expect(state.phase).toBe(before.phase)
+        expect(command).toBeNull()
+      })
+
+      it('replaces the operator that was selected when the square root failed', () => {
+        const selected = typed('+/- 4 ^')
+        const failedAfterOperator = fail(press(selected, 'sqrt').state, 'negative_square_root')
+
+        expect(phaseOf(press(failedAfterOperator, '/').state)).toEqual({
+          status: 'operatorSelected',
+          left: -4,
+          operation: 'divide',
+        })
+        // Typing the right operand keeps the operator that was selected.
+        expect(phaseOf(press(failedAfterOperator, '/ 2').state)).toEqual({
+          status: 'enteringRight',
+          left: -4,
+          operation: 'divide',
+          operand: entry('2'),
+        })
+      })
     })
 
     it('clears back to the initial state', () => {
@@ -538,10 +610,201 @@ describe('calculatorMachine', () => {
     expect(command).toEqual({ requestId: 3, calculation: { operation: 'sqrt', operands: [30] } })
   })
 
-  it('sends the percentage operation as typed: 50 % of 200', () => {
-    expect(press(initialCalculatorState, '5 0 % 2 0 0 =').command?.calculation).toEqual({
-      operation: 'percentage',
-      operands: [50, 200],
+  describe('percentage', () => {
+    it.each([
+      ['+', 'add'],
+      ['-', 'subtract'],
+    ] as const)(
+      'after %s, takes that percent of the left operand as the right operand: 150 + 25 % is 150 + 37.5',
+      (token, operation) => {
+        const before = typed(`1 5 0 ${token} 2 5`)
+        const { state, command } = press(before, '%')
+
+        expect(command).toEqual({
+          requestId: 1,
+          calculation: { operation: 'percentage', operands: [25, 150] },
+        })
+        expect(evaluating(state)).toMatchObject({
+          continuation: { kind: 'replaceRight', left: 150, operation },
+          previous: before.phase,
+        })
+
+        const replaced = succeed(state, 37.5)
+        expect(phaseOf(replaced)).toEqual({
+          status: 'enteringRight',
+          left: 150,
+          operation,
+          operand: value(37.5),
+        })
+        expect(press(replaced, '=').command).toEqual({
+          requestId: 2,
+          calculation: { operation, operands: [150, 37.5] },
+        })
+      },
+    )
+
+    it.each([
+      ['*', 'multiply'],
+      ['/', 'divide'],
+      ['^', 'power'],
+    ] as const)(
+      'after %s, turns the right operand into a plain fraction: 150 × 25 % is 150 × 0.25',
+      (token, operation) => {
+        const { state, command } = press(typed(`1 5 0 ${token} 2 5`), '%')
+
+        expect(command?.calculation).toEqual({ operation: 'percentage', operands: [25, 1] })
+        expect(evaluating(state).continuation).toEqual({
+          kind: 'replaceRight',
+          left: 150,
+          operation,
+        })
+
+        const replaced = succeed(state, 0.25)
+        expect(phaseOf(replaced)).toEqual({
+          status: 'enteringRight',
+          left: 150,
+          operation,
+          operand: value(0.25),
+        })
+        expect(press(replaced, '=').command?.calculation).toEqual({
+          operation,
+          operands: [150, 0.25],
+        })
+      },
+    )
+
+    it.each([
+      ['+', 'add', 150, 225],
+      ['-', 'subtract', 150, 225],
+      ['*', 'multiply', 1, 1.5],
+      ['/', 'divide', 1, 1.5],
+      ['^', 'power', 1, 1.5],
+    ] as const)(
+      'right after %s, converts the value shown (the left operand) into the right operand',
+      (token, operation, base, result) => {
+        const before = typed(`1 5 0 ${token}`)
+        const { state, command } = press(before, '%')
+
+        expect(command?.calculation).toEqual({ operation: 'percentage', operands: [150, base] })
+        expect(evaluating(state)).toMatchObject({
+          continuation: { kind: 'replaceRight', left: 150, operation },
+          previous: before.phase,
+        })
+        expect(phaseOf(succeed(state, result))).toEqual({
+          status: 'enteringRight',
+          left: 150,
+          operation,
+          operand: value(result),
+        })
+      },
+    )
+
+    it('without an operator, is a percentage of nothing, shown as a result: 25 % is 0', () => {
+      const before = typed('2 5')
+      const { state, command } = press(before, '%')
+
+      expect(command).toEqual({
+        requestId: 1,
+        calculation: { operation: 'percentage', operands: [25, 0] },
+      })
+      expect(evaluating(state)).toMatchObject({
+        continuation: { kind: 'showResult' },
+        previous: before.phase,
+      })
+      expect(phaseOf(succeed(state, 0))).toEqual({
+        status: 'showingResult',
+        calculation: { operation: 'percentage', operands: [25, 0], result: 0 },
+      })
+    })
+
+    it('on a result, is a percentage of nothing too', () => {
+      const result = succeed(press(typed('6 / 4'), '=').state, 1.5)
+      const { state, command } = press(result, '%')
+
+      expect(command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'percentage', operands: [1.5, 0] },
+      })
+      expect(evaluating(state).continuation).toEqual({ kind: 'showResult' })
+    })
+
+    it('applies again to the new right operand: 150 + 25 % % takes 37.5% of 150', () => {
+      const once = succeed(press(typed('1 5 0 + 2 5'), '%').state, 37.5)
+      const { state, command } = press(once, '%')
+
+      expect(command?.calculation).toEqual({ operation: 'percentage', operands: [37.5, 150] })
+      expect(phaseOf(succeed(state, 56.25))).toMatchObject({ left: 150, operand: value(56.25) })
+    })
+
+    it('leaves a computed right operand, like √: not editable, replaced by typing, sign-toggleable', () => {
+      const replaced = succeed(press(typed('1 5 0 + 2 5'), '%').state, 37.5)
+
+      expect(press(replaced, '<').state).toBe(replaced)
+      expect(phaseOf(press(replaced, '+/-').state)).toMatchObject({ operand: value(-37.5) })
+      expect(phaseOf(press(replaced, '7').state)).toMatchObject({ operand: entry('7') })
+      expect(phaseOf(press(replaced, '.').state)).toMatchObject({ operand: entry('0.') })
+    })
+
+    it('chains: 150 + 25 % + evaluates 150 + 37.5, then selects +', () => {
+      const replaced = succeed(press(typed('1 5 0 + 2 5'), '%').state, 37.5)
+      const { state, command } = press(replaced, '+')
+
+      expect(command?.calculation).toEqual({ operation: 'add', operands: [150, 37.5] })
+      expect(evaluating(state).continuation).toEqual({ kind: 'selectOperator', operation: 'add' })
+      expect(phaseOf(succeed(state, 187.5))).toEqual({
+        status: 'operatorSelected',
+        left: 187.5,
+        operation: 'add',
+      })
+    })
+
+    it('restores the expression before % when the percentage request fails', () => {
+      const before = typed('1 5 0 + 2 5')
+      const failed = fail(press(before, '%').state, 'result_out_of_range')
+
+      expect(failed.phase).toEqual({
+        status: 'failed',
+        errorCode: 'result_out_of_range',
+        calculation: { operation: 'percentage', operands: [25, 150] },
+        previous: before.phase,
+      })
+      expect(phaseOf(press(failed, '<').state)).toEqual({
+        status: 'enteringRight',
+        left: 150,
+        operation: 'add',
+        operand: entry('2'),
+      })
+      expect(press(failed, '=').command?.calculation).toEqual({
+        operation: 'add',
+        operands: [150, 25],
+      })
+    })
+
+    it('after another failure, clears the error and applies to the expression before it', () => {
+      const failed = fail(press(typed('1 / 0'), '=').state, 'division_by_zero')
+      const { state, command } = press(failed, '%')
+
+      expect(command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'percentage', operands: [0, 1] },
+      })
+      expect(evaluating(state).continuation).toEqual({
+        kind: 'replaceRight',
+        left: 1,
+        operation: 'divide',
+      })
+    })
+  })
+
+  it('runs the owner example: 150 + 10 % = is 150 + 15 = 165', () => {
+    let state = press(initialCalculatorState, '1 5 0 + 1 0 %').state
+    expect(evaluating(state).calculation).toEqual({ operation: 'percentage', operands: [10, 150] })
+    state = succeed(state, 15)
+    state = press(state, '=').state
+    expect(evaluating(state).calculation).toEqual({ operation: 'add', operands: [150, 15] })
+    expect(phaseOf(succeed(state, 165))).toEqual({
+      status: 'showingResult',
+      calculation: { operation: 'add', operands: [150, 15], result: 165 },
     })
   })
 })

@@ -17,14 +17,25 @@ export function selectDisplay(phase: CalculatorPhase): CalculatorDisplay {
   }
 }
 
-/** The expression above the display, or `null` while only the left operand is being typed. */
+/**
+ * The expression above the display, or `null` while only the left operand is being typed. A right
+ * operand computed by `%` or `√` is part of it (`150 + 37.5`); one being typed is not (`150 +`).
+ */
 export function selectExpression(phase: CalculatorPhase): CalculatorExpression | null {
   switch (phase.status) {
     case 'enteringLeft':
       return null
     case 'operatorSelected':
-    case 'enteringRight':
       return { status: 'incomplete', operation: phase.operation, left: phase.left }
+    case 'enteringRight':
+      return phase.operand.kind === 'value'
+        ? {
+            status: 'incomplete',
+            operation: phase.operation,
+            left: phase.left,
+            right: phase.operand.value,
+          }
+        : { status: 'incomplete', operation: phase.operation, left: phase.left }
     case 'showingResult':
       return { status: 'completed', calculation: phase.calculation }
     case 'evaluating':

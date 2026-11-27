@@ -2,8 +2,13 @@
   "title": "Calculadora",
   "display": {
     "label": "Resultado",
-    "expressionLabel": "Expressão",
-    "pending": "Calculando…"
+    "expressionLabel": "Expressão"
+  },
+  "status": {
+    "checking": "Verificando servidor",
+    "healthy": "Servidor disponível",
+    "calculating": "Calculando",
+    "down": "Servidor indisponível"
   },
   "keypad": {
     "label": "Teclado"
@@ -25,7 +30,7 @@
     "multiply": "Multiplicar",
     "divide": "Dividir",
     "power": "Potência",
-    "percentage": "Por cento de",
+    "percentage": "Porcentagem",
     "sqrt": "Raiz quadrada",
     "toggleSign": "Inverter sinal",
     "backspace": "Apagar último dígito",
@@ -47,8 +52,7 @@
       "subtract": "{{left}} −",
       "multiply": "{{left}} ×",
       "divide": "{{left}} ÷",
-      "power": "{{left}} ^",
-      "percentage": "{{left}}% de"
+      "power": "{{left}} ^"
     },
     "binary": {
       "add": "{{left}} + {{right}}",
@@ -63,11 +67,11 @@
     }
   },
   "errors": {
-    "unsupported_operation": "Esta operação não é suportada.",
-    "invalid_operand_count": "Esta operação recebeu a quantidade errada de números.",
-    "division_by_zero": "Não é possível dividir por zero.",
-    "negative_square_root": "Não existe raiz quadrada real de número negativo.",
-    "undefined_result": "O resultado é indefinido.",
-    "result_out_of_range": "O resultado é grande demais para ser exibido."
+    "unsupported_operation": "Operação não suportada. Escolha outro operador.",
+    "invalid_operand_count": "Quantidade inválida de valores. Limpe para tentar de novo.",
+    "division_by_zero": "Não é possível dividir por zero. Digite outro valor ou limpe.",
+    "negative_square_root": "Sem raiz quadrada real para negativos. Use 0 ou um valor maior.",
+    "undefined_result": "Esse cálculo é indefinido. Tente outros valores.",
+    "result_out_of_range": "Resultado grande demais para o visor. Tente valores menores."
   }
 }

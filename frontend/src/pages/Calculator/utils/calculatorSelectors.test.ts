@@ -55,6 +55,17 @@ const cases: readonly {
     expression: { status: 'incomplete', operation: 'add', left: 12 },
   },
   {
+    name: 'enteringRight with a computed operand (after % or √)',
+    phase: {
+      status: 'enteringRight',
+      left: 150,
+      operation: 'add',
+      operand: { kind: 'value', value: 37.5 },
+    },
+    display: { kind: 'value', value: 37.5 },
+    expression: { status: 'incomplete', operation: 'add', left: 150, right: 37.5 },
+  },
+  {
     name: 'showingResult',
     phase: {
       status: 'showingResult',

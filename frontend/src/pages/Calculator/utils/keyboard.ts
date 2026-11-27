@@ -16,7 +16,7 @@ const KEY_BINDINGS: ReadonlyMap<string, CalculatorKey> = new Map<string, Calcula
   ['*', { type: 'binaryOperation', operation: 'multiply' }],
   ['/', { type: 'binaryOperation', operation: 'divide' }],
   ['^', { type: 'binaryOperation', operation: 'power' }],
-  ['%', { type: 'binaryOperation', operation: 'percentage' }],
+  ['%', { type: 'percentage' }],
   ['Enter', { type: 'equals' }],
   ['=', { type: 'equals' }],
   ['Backspace', { type: 'backspace' }],
@@ -27,8 +27,8 @@ const KEY_BINDINGS: ReadonlyMap<string, CalculatorKey> = new Map<string, Calcula
 /**
  * Maps a key press to a calculator key, or `null` when the calculator must not handle it:
  * unbound keys, shortcuts (Ctrl/Meta/Alt held, so browser and OS shortcuts keep working), IME
- * composition, and auto-repeat of anything but backspace (holding `√` or `=` must not flood the
- * API; holding backspace deletes like in a text field).
+ * composition, and auto-repeat of anything but backspace (holding `%`, `√` or `=` must not flood
+ * the API; holding backspace deletes like in a text field).
  *
  * AltGr is reported by browsers as Ctrl+Alt; it is allowed because some layouts need it to type
  * `/` or other operators (e.g. Brazilian ABNT2 laptops: AltGr+Q = `/`).

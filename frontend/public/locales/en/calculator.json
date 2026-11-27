@@ -2,8 +2,13 @@
   "title": "Calculator",
   "display": {
     "label": "Result",
-    "expressionLabel": "Expression",
-    "pending": "Calculating…"
+    "expressionLabel": "Expression"
+  },
+  "status": {
+    "checking": "Checking server",
+    "healthy": "Server healthy",
+    "calculating": "Calculating",
+    "down": "Server unavailable"
   },
   "keypad": {
     "label": "Keypad"
@@ -25,7 +30,7 @@
     "multiply": "Multiply",
     "divide": "Divide",
     "power": "Power",
-    "percentage": "Percent of",
+    "percentage": "Percent",
     "sqrt": "Square root",
     "toggleSign": "Change sign",
     "backspace": "Delete last digit",
@@ -47,8 +52,7 @@
       "subtract": "{{left}} −",
       "multiply": "{{left}} ×",
       "divide": "{{left}} ÷",
-      "power": "{{left}} ^",
-      "percentage": "{{left}}% of"
+      "power": "{{left}} ^"
     },
     "binary": {
       "add": "{{left}} + {{right}}",
