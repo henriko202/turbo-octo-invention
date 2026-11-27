@@ -9,6 +9,9 @@ export function apiUrl(path: string): string {
 
 export const calculationsUrl = apiUrl('/calculations')
 
+/** `GET /health`. The default handler answers healthy; make it look down with `HttpResponse.error()`. */
+export const healthUrl = apiUrl('/health')
+
 /** An RFC 9457 problem response, shaped like the Go API's. */
 export function problemResponse(status: number, code: string, detail?: string) {
   return HttpResponse.json(
@@ -53,4 +56,5 @@ export const defaultHandlers = [
     const result = Number(operation(body.operands).toPrecision(15))
     return HttpResponse.json({ ...body, result })
   }),
+  http.get(healthUrl, () => HttpResponse.json({ status: 'ok' })),
 ]

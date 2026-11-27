@@ -3,9 +3,29 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/lib/api'
-import { calculationsUrl, problemResponse, renderHookWithProviders, server } from '@/test'
+import { calculationsUrl, healthUrl, problemResponse, renderHookWithProviders, server } from '@/test'
 
+import { CalculatorQueries } from '../queries/CalculatorQueries'
 import { CalculatorMutations } from './CalculatorMutations'
+
+/** The mutation next to a health query, as on the page, with health checks counted. */
+async function renderWithHealth() {
+  const health = { requests: 0, hang: false }
+  server.use(
+    http.get(healthUrl, () => {
+      health.requests += 1
+      return health.hang ? new Promise<Response>(() => undefined) : HttpResponse.json({ status: 'ok' })
+    }),
+  )
+  const rendered = renderHookWithProviders(() => ({
+    health: CalculatorQueries.useHealth(),
+    calculate: CalculatorMutations.useCalculate(),
+  }))
+  await waitFor(() => {
+    expect(rendered.result.current.health.isSuccess).toBe(true)
+  })
+  return { ...rendered, health }
+}
 
 describe('CalculatorMutations.useCalculate', () => {
   it('resolves with the calculation result', async () => {
@@ -52,5 +72,49 @@ describe('CalculatorMutations.useCalculate', () => {
         result.current.mutateAsync({ operation: 'add', operands: [1, 1] }),
       ).rejects.toMatchObject({ code: 'network_error' })
     })
+  })
+
+  it('checks health again when a calculation succeeds', async () => {
+    const { result, health } = await renderWithHealth()
+    expect(health.requests).toBe(1)
+
+    await act(async () => {
+      await result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] })
+    })
+
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+  })
+
+  it('checks health again when a calculation fails', async () => {
+    server.use(http.post(calculationsUrl, () => HttpResponse.error()))
+    const { result, health } = await renderWithHealth()
+
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] }),
+      ).rejects.toMatchObject({ code: 'network_error' })
+    })
+
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+  })
+
+  it('does not wait for the health check before resolving', async () => {
+    const { result, health } = await renderWithHealth()
+    health.hang = true
+
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'sqrt', operands: [9] }),
+      ).resolves.toMatchObject({ result: 3 })
+    })
+    // The check was started and never answers; the calculation resolved regardless.
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+    expect(result.current.health.isFetching).toBe(true)
   })
 })

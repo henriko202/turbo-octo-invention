@@ -1,0 +1,52 @@
+import { useQuery, type Query, type QueryClient } from '@tanstack/react-query'
+
+import type { ApiError } from '@/lib/api'
+
+import type { Health } from '../domain'
+import { getHealth } from '../requests/getHealth'
+
+/** Poll interval while the server answers. */
+export const HEALTH_POLL_INTERVAL_MS = 10_000
+
+/** Poll interval while health checks fail, so a recovery shows up quickly. */
+export const HEALTH_FAILING_POLL_INTERVAL_MS = 3_000
+
+const calculatorQueryKeys = {
+  all: ['calculator'] as const,
+  health: () => [...calculatorQueryKeys.all, 'health'] as const,
+}
+
+function healthPollInterval(query: Query<Health, ApiError>): number {
+  return query.state.status === 'error' ? HEALTH_FAILING_POLL_INTERVAL_MS : HEALTH_POLL_INTERVAL_MS
+}
+
+/**
+ * Polls `GET /health` while the tab is visible ({@link HEALTH_POLL_INTERVAL_MS}, or
+ * {@link HEALTH_FAILING_POLL_INTERVAL_MS} while failing), and checks again whenever the window
+ * regains focus or the browser reconnects, however recent the last answer is.
+ *
+ * Not retried: the app-wide policy retries network errors twice, which would hide an outage for
+ * several seconds. The next poll is the retry. While the browser is offline the fetch is paused
+ * (`fetchStatus === 'paused'`) rather than failed.
+ */
+function useHealth() {
+  return useQuery<Health, ApiError>({
+    queryKey: calculatorQueryKeys.health(),
+    queryFn: ({ signal }) => getHealth(signal),
+    retry: false,
+    refetchInterval: healthPollInterval,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
+  })
+}
+
+/**
+ * Cache helper: checks health again now, cancelling a check in flight. Only active queries
+ * refetch, so this is a no-op when nothing shows the status.
+ */
+function invalidateHealth(queryClient: QueryClient): Promise<void> {
+  return queryClient.invalidateQueries({ queryKey: calculatorQueryKeys.health() })
+}
+
+export const CalculatorQueries = { useHealth, invalidateHealth } as const
