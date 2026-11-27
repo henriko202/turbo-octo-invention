@@ -46,7 +46,10 @@ export interface ProvidersContext {
   i18n: I18n
 }
 
-function createProviders({ language = 'en', queryClient = createTestQueryClient() }: ProvidersOptions) {
+function createProviders({
+  language = 'en',
+  queryClient = createTestQueryClient(),
+}: ProvidersOptions) {
   const i18n = createTestI18n(language)
   function Providers({ children }: { children: ReactNode }) {
     return (

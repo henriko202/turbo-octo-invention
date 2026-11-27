@@ -9,7 +9,7 @@ const envSchema = z.object({
     .trim()
     .optional()
     // Unset and blank both mean "use the default".
-    .transform((value) => value || DEFAULT_API_BASE_URL)
+    .transform((value) => (value === undefined || value === '' ? DEFAULT_API_BASE_URL : value))
     .pipe(
       z.union([
         z.string().startsWith('/', 'Must be an absolute path such as /api/v1'),

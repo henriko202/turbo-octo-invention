@@ -1,4 +1,9 @@
-import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
+import {
+  AxiosError,
+  AxiosHeaders,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios'
 import { describe, expect, it } from 'vitest'
 
 import { ApiError, isApiError } from './ApiError'
@@ -42,7 +47,10 @@ describe('toApiError', () => {
 
   it('keeps the HTTP status over the status in the body', () => {
     const error = toApiError(
-      axiosError({ request: {}, response: responseWith(500, { status: 200, code: 'internal_error' }) }),
+      axiosError({
+        request: {},
+        response: responseWith(500, { status: 200, code: 'internal_error' }),
+      }),
     )
     expect(error).toMatchObject({ code: 'internal_error', status: 500, detail: undefined })
   })

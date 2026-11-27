@@ -20,7 +20,9 @@ export function formatDecimalString(value: string, locale: string): string {
 
   const [, sign = '', integerDigits = '0', fractionDigits] = match
   const symbols = getNumberSymbols(locale)
-  const integer = getNumberFormat(locale, { maximumFractionDigits: 0 }).format(BigInt(integerDigits))
+  const integer = getNumberFormat(locale, { maximumFractionDigits: 0 }).format(
+    BigInt(integerDigits),
+  )
   const fraction = fractionDigits === undefined ? '' : `${symbols.decimal}${fractionDigits}`
 
   return `${sign && symbols.minusSign}${integer}${fraction}`

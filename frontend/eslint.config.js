@@ -51,11 +51,8 @@ export default defineConfig([
     settings: {
       'import/resolver': { typescript: { alwaysTryTypes: true, project: './tsconfig.app.json' } },
       'boundaries/elements': [
-        {
-          type: 'app',
-          pattern: ['src/main.tsx', 'src/App.tsx', 'src/router.tsx', 'src/router/**'],
-          mode: 'full',
-        },
+        // Shell layout routes; `main.tsx`, `App.tsx`, `router.tsx` are matched by `src` below.
+        { type: 'app', pattern: 'src/router', partialMatch: false },
         { type: 'page', pattern: 'src/pages/*', capture: ['pageName'], partialMatch: false },
         {
           type: 'module',
@@ -71,6 +68,8 @@ export default defineConfig([
         { type: 'domain', pattern: 'src/domain', partialMatch: false },
         { type: 'assets', pattern: 'src/assets', partialMatch: false },
         { type: 'test', pattern: 'src/test', partialMatch: false },
+        // Files directly in `src/` (bootstrap). Last, so every folder above takes precedence.
+        { type: 'app', pattern: 'src', partialMatch: false },
       ],
       'boundaries/files': [{ category: 'test', pattern: 'src/**/*.test.{ts,tsx}' }],
     },
@@ -125,6 +124,15 @@ export default defineConfig([
           ],
         },
       ],
+    },
+  },
+
+  // Vendor shadcn/ui primitives keep the generator's code as-is.
+  {
+    files: ['src/components/ui/**/*.tsx'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'off',
+      'react-refresh/only-export-components': 'off',
     },
   },
 

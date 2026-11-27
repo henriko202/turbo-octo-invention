@@ -19,4 +19,6 @@ export const apiClient = axios.create({
   transitional: { clarifyTimeoutError: true },
 })
 
-apiClient.interceptors.response.use(undefined, (error: unknown) => Promise.reject(toApiError(error)))
+apiClient.interceptors.response.use(undefined, (error: unknown) =>
+  Promise.reject(toApiError(error)),
+)

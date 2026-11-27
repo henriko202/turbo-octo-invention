@@ -36,8 +36,8 @@ export function toApiError(error: unknown): ApiError {
   if (error.code === AxiosError.ETIMEDOUT) return new ApiError({ code: 'timeout', cause: error })
 
   if (error.response) {
-    const { status, data } = error.response
-    const problem = problemDetailsSchema.safeParse(data)
+    const { status } = error.response
+    const problem = problemDetailsSchema.safeParse(error.response.data as unknown)
     return problem.success
       ? new ApiError({ code: problem.data.code, status, detail: problem.data.detail, cause: error })
       : new ApiError({ code: 'unknown_error', status, cause: error })

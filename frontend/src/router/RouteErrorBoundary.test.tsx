@@ -9,7 +9,13 @@ import { RouteErrorBoundary } from './RouteErrorBoundary'
 
 function renderAt(path: string, Page: () => never | null = () => null) {
   const router = createMemoryRouter(
-    [{ path: '/', ErrorBoundary: RouteErrorBoundary, children: [{ index: true, Component: Page }] }],
+    [
+      {
+        path: '/',
+        ErrorBoundary: RouteErrorBoundary,
+        children: [{ index: true, Component: Page }],
+      },
+    ],
     { initialEntries: [path] },
   )
   render(
@@ -24,7 +30,10 @@ describe('RouteErrorBoundary', () => {
     renderAt('/nope')
 
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to the calculator' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Back to the calculator' })).toHaveAttribute(
+      'href',
+      '/',
+    )
   })
 
   it('shows a generic message when a page throws', () => {

@@ -20,7 +20,9 @@ async function failureOf(request: Promise<unknown>): Promise<ApiError> {
 
 describe('apiClient', () => {
   it('sends requests to the same-origin API prefix', async () => {
-    server.use(http.get(url, ({ request }) => HttpResponse.json({ path: new URL(request.url).pathname })))
+    server.use(
+      http.get(url, ({ request }) => HttpResponse.json({ path: new URL(request.url).pathname })),
+    )
 
     const response = await apiClient.get<{ path: string }>('/probe')
 
@@ -32,13 +34,15 @@ describe('apiClient', () => {
 
     const error = await failureOf(apiClient.get('/probe'))
 
-    expect(error).toMatchObject({ code: 'division_by_zero', status: 422, detail: 'Division by zero.' })
+    expect(error).toMatchObject({
+      code: 'division_by_zero',
+      status: 422,
+      detail: 'Division by zero.',
+    })
   })
 
   it('rejects with unknown_error when the error body is not a problem', async () => {
-    server.use(
-      http.get(url, () => HttpResponse.text('<html>Bad gateway</html>', { status: 502 })),
-    )
+    server.use(http.get(url, () => HttpResponse.text('<html>Bad gateway</html>', { status: 502 })))
 
     expect(await failureOf(apiClient.get('/probe'))).toMatchObject({
       code: 'unknown_error',

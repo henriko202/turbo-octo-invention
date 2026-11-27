@@ -19,11 +19,14 @@ describe('parseEnv', () => {
     },
   )
 
-  it.each(['api/v1', 'ftp://example.com', 'not a url'])('rejects %s with a readable error', (value) => {
-    expect(() => parseEnv({ VITE_API_BASE_URL: value })).toThrow(
-      /Invalid environment variables:[\s\S]*VITE_API_BASE_URL/,
-    )
-  })
+  it.each(['api/v1', 'ftp://example.com', 'not a url'])(
+    'rejects %s with a readable error',
+    (value) => {
+      expect(() => parseEnv({ VITE_API_BASE_URL: value })).toThrow(
+        /Invalid environment variables:[\s\S]*VITE_API_BASE_URL/,
+      )
+    },
+  )
 
   it('ignores unrelated variables', () => {
     expect(parseEnv({ MODE: 'test', VITE_OTHER: 'x' })).toEqual({ VITE_API_BASE_URL: '/api/v1' })
