@@ -1,0 +1,39 @@
+.junie/
+.idea/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Coverage reports
+coverage/
+coverage.out
+coverage.html
+*.lcov
+
+# Env files (may hold secrets); commit a .env.example instead
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and local tool settings
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.sw?
+*.suo
+.claude/settings.local.json
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

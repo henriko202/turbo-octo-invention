@@ -1,0 +1,20 @@
+# docker compose up --build  →  http://localhost:8080
+services:
+  calculator:
+    build: .
+    image: turbo-octo-invention:local
+    ports:
+      - "8080:8080"
+    environment:
+      LOG_LEVEL: info
+    # The binary writes nothing to disk: logs go to stdout and the SPA is only
+    # read, so the root filesystem can be read-only with no tmpfs.
+    read_only: true
+    # It listens on 8080 (above 1024) as a non-root user: no capability needed.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # The server drains in-flight requests for up to 10s on SIGTERM
+    # (server.ShutdownTimeout); give it that before SIGKILL.
+    stop_grace_period: 15s
+    restart: unless-stopped

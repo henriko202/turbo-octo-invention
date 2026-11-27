@@ -1,0 +1,56 @@
+# The image needs only backend/ and frontend/ sources. Everything below is
+# either rebuilt inside the image, irrelevant to it, or must never enter it.
+
+# VCS
+.git
+.gitignore
+**/.gitignore
+.gitattributes
+
+# Dependencies and build outputs (rebuilt in the image)
+**/node_modules
+**/dist
+**/dist-ssr
+**/bin
+backend/api
+backend/api.exe
+**/*.test
+**/*.test.exe
+**/.vite
+**/*.tsbuildinfo
+
+# Coverage and test artifacts
+**/coverage
+**/coverage.out
+**/coverage.html
+**/*.lcov
+
+# Go tests and fixtures are not compiled into the binary
+backend/**/*_test.go
+backend/**/testdata
+
+# Env files can hold secrets
+**/.env
+**/.env.*
+**/*.local
+
+# IDE, agent and OS noise
+.idea
+.vscode
+.junie
+.claude
+**/.idea
+**/.vscode
+**/*.swp
+**/*.sw?
+**/.DS_Store
+**/Thumbs.db
+
+# Logs
+**/*.log
+
+# Docs and container files (not inputs to the build)
+**/*.md
+Dockerfile
+.dockerignore
+compose.yaml
