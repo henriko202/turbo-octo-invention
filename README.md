@@ -154,7 +154,7 @@ Operands are echoed as the server parsed them (as float64, with `-0` written as 
 | `percentage` | 2        | a % of b, i.e. a × b ÷ 100. `[15, 80]` is 12.                                                             |
 
 For every operation, a result that overflows float64 is `result_out_of_range`, a result that underflows becomes `0`,
-and a zero result is always `0`, never `-0`. Results are normalized to 15 significant digits (see
+and a zero result is always `0`, never `-0`. Non-integer results are rounded to 15 significant digits (see
 [numbers](#numbers-float64-normalized-to-15-significant-digits)).
 
 ### Errors
@@ -415,9 +415,9 @@ Frontend, from `npm run test:coverage`:
 <!-- frontend-coverage:start -->
 | Statements | Branches | Functions | Lines  |
 |-----------:|---------:|----------:|-------:|
-|     99.32% |   97.77% |    99.21% | 99.75% |
+|     99.33% |   97.80% |    99.21% | 99.75% |
 
-31 test files, 422 tests.
+31 test files, 426 tests.
 <!-- frontend-coverage:end -->
 
 `npm run test:coverage` fails if any of the four numbers drops below 90% (`thresholds` in `frontend/vite.config.ts`).
@@ -504,11 +504,12 @@ output. Magnitudes are limited to about ±1.8 × 10<sup>308</sup>. Results small
 gain in a keypad calculator.
 
 The UI limits typed numbers to the same 15 digits and displays values with at most 15 significant digits, switching to
-exponent notation at 10<sup>15</sup> and below 10<sup>−6</sup> (a typed `0.0000001` reads `1E-7` once it moves to the
-expression line). The two limits are one constant on purpose: the digits that were typed read back unchanged, and a
-non-integer result is shown at the precision the API rounded it to, not rounded a second time. Integers up to
-2<sup>53</sup>, which the API returns exactly, are shown in full: `999999999999999 + 2` displays
-`1,000,000,000,000,001`. Hiding the last digit would make the next calculation disagree with the display.
+exponent notation below 10<sup>−6</sup> (a typed `0.0000001` reads `1E-7` once it moves to the expression line) and
+at 10<sup>15</sup>, with one exception: integers up to 2<sup>53</sup>, which the API returns exactly, are shown in
+full, so `999999999999999 + 2` displays `1,000,000,000,000,001`. Hiding the last digit would make the next
+calculation disagree with the display. The two 15-digit limits are one constant on purpose: the digits that were
+typed read back unchanged, and a non-integer result is shown at the precision the API rounded it to, not rounded a
+second time.
 
 ### Math-domain edge cases
 
@@ -574,27 +575,29 @@ shown into that percent of the left operand (`150 + 25 %` shows `150 + 37.5`, an
 operand shown (`150 + %` is `150 + 225`); with no operator it gives 0. Each case is still one `percentage` request to
 the API (`[25, 150]`, `[25, 1]`, `[150, 150]`, `[25, 0]`). Each evaluation is one HTTP request, because the
 exercise is a client/server calculator. The trade-off is latency: while a request is in flight every key except
-clear is ignored, requests time out after 10 seconds, and failed calculations are not retried. The server itself
+clear is ignored, requests time out after 10 seconds, and failed calculations are not retried automatically. The server itself
 answers in under a millisecond (`duration_ms` in the access log), so the delay is the network round trip; on a slow
 link every key that evaluates waits for it.
 
 Two keys depend on context. Minus pressed before any number is the number's sign, as on paper: `−` `5` types -5
 and sends nothing, where `5` `−` subtracts. The `±` key changes the sign at any point. After a failed calculation the
 error stays on screen with the expression that caused it, and the next key is applied in that same press to the
-expression as it was before the failure: an operator applies to the operand still shown, backspace and `±` correct
-it, and equals retries (useful after a network error). Typing a number (a digit or the decimal point) replaces the
-operand shown and keeps the operator before it: after `8 ÷ 0 =` fails, `2 =` calculates `8 ÷ 2`.
+expression as it was before the failure: an operator applies to the operand still shown, and backspace and `±`
+correct it. Typing a number (a digit or the decimal point) replaces the operand shown and keeps the operator before
+it: after `8 ÷ 0 =` fails, `2 =` calculates `8 ÷ 2`. Equals is the retry key (useful after a network error): it
+sends the failed calculation again and puts the result where it was going, so after `150 + 25 %` times out, `=`
+asks for the percentage again and shows `150 + 37.5`.
 
 ### Status light
 
 A small LED on the calculator body, above the display, shows what the server is doing: green when it answers, amber
-while a calculation is in flight, red when it does not answer, and unlit for the moment after load before the first
-answer. The state comes from `useCalculatorStatus`, which combines the view-model's `isPending` with a TanStack Query
+while a calculation is in flight, red when it does not answer, and unlit while there is no answer to go by (the
+moment after load, mostly). The state comes from `useCalculatorStatus`, which combines the view-model's `isPending` with a TanStack Query
 poll of `GET /api/v1/health`: every 10 seconds while healthy, every 3 seconds while failing so a recovery shows
-quickly, never in a hidden tab, and again whenever the window regains focus or a calculation settles (a calculation
-that gets no answer also drops the last health answer, so the light goes unlit and then red instead of showing a
-stale green while the server is rechecked). A check times out after 3
-seconds and is not retried; the next poll is the retry.
+quickly, never in a hidden tab, and again whenever the window regains focus or a calculation settles. A calculation
+that gets no answer also drops a healthy answer, so the light goes unlit and then red instead of showing a stale
+green while the server is rechecked; a light that is already red stays red. A check times out after 3 seconds and is
+not retried; the next poll is the retry.
 
 The health check and the calculation both run with `networkMode: 'always'`. TanStack Query's default parks requests
 while the browser reports itself offline, but `navigator.onLine` describes the machine's network, not this server,
