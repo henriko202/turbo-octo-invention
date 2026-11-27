@@ -415,9 +415,9 @@ Frontend, from `npm run test:coverage`:
 <!-- frontend-coverage:start -->
 | Statements | Branches | Functions | Lines  |
 |-----------:|---------:|----------:|-------:|
-|     98.40% |   97.12% |    96.77% | 98.75% |
+|     99.32% |   97.77% |    99.21% | 99.75% |
 
-30 test files, 412 tests.
+31 test files, 422 tests.
 <!-- frontend-coverage:end -->
 
 `npm run test:coverage` fails if any of the four numbers drops below 90% (`thresholds` in `frontend/vite.config.ts`).
@@ -496,7 +496,7 @@ logged 500, so a missing mapping fails tests instead of shipping.
 
 The server computes in IEEE 754 float64 and rounds non-integer results to 15 significant digits, the precision float64
 can round-trip for any decimal. That removes binary noise: `0.1 + 0.2` is `0.3` and `1.1 × 1.1` is `1.21`. Integers
-below 2<sup>53</sup> are exact in float64 and are returned untouched, so `999999999999999 + 2` stays
+up to 2<sup>53</sup> are exact in float64 and are returned untouched, so `999999999999999 + 2` stays
 `1000000000000001` (16 digits). The trade-off is that this is not arbitrary precision. Integers beyond 2<sup>53</sup>
 lose digits on input (`12345678901234567890` is echoed as `12345678901234567000`) and are rounded to 15 digits on
 output. Magnitudes are limited to about ±1.8 × 10<sup>308</sup>. Results smaller than float64 can represent become
@@ -504,9 +504,11 @@ output. Magnitudes are limited to about ±1.8 × 10<sup>308</sup>. Results small
 gain in a keypad calculator.
 
 The UI limits typed numbers to the same 15 digits and displays values with at most 15 significant digits, switching to
-exponent notation at 10<sup>15</sup> and below 10<sup>−6</sup>. The two limits are one constant on purpose: a number
-reads back exactly as it was typed once it moves to the expression line, and a result is shown at the precision the
-API returned, never rounded a second time.
+exponent notation at 10<sup>15</sup> and below 10<sup>−6</sup> (a typed `0.0000001` reads `1E-7` once it moves to the
+expression line). The two limits are one constant on purpose: the digits that were typed read back unchanged, and a
+non-integer result is shown at the precision the API rounded it to, not rounded a second time. Integers up to
+2<sup>53</sup>, which the API returns exactly, are shown in full: `999999999999999 + 2` displays
+`1,000,000,000,000,001`. Hiding the last digit would make the next calculation disagree with the display.
 
 ### Math-domain edge cases
 
@@ -580,8 +582,8 @@ Two keys depend on context. Minus pressed before any number is the number's sign
 and sends nothing, where `5` `−` subtracts. The `±` key changes the sign at any point. After a failed calculation the
 error stays on screen with the expression that caused it, and the next key is applied in that same press to the
 expression as it was before the failure: an operator applies to the operand still shown, backspace and `±` correct
-it, and equals retries (useful after a network error). Typing a digit starts a new calculation, as it does after a
-result.
+it, and equals retries (useful after a network error). Typing a number (a digit or the decimal point) replaces the
+operand shown and keeps the operator before it: after `8 ÷ 0 =` fails, `2 =` calculates `8 ÷ 2`.
 
 ### Status light
 
@@ -590,7 +592,8 @@ while a calculation is in flight, red when it does not answer, and unlit for the
 answer. The state comes from `useCalculatorStatus`, which combines the view-model's `isPending` with a TanStack Query
 poll of `GET /api/v1/health`: every 10 seconds while healthy, every 3 seconds while failing so a recovery shows
 quickly, never in a hidden tab, and again whenever the window regains focus or a calculation settles (a calculation
-that dies with a network error turns the light red without waiting for the next poll). A check times out after 3
+that gets no answer also drops the last health answer, so the light goes unlit and then red instead of showing a
+stale green while the server is rechecked). A check times out after 3
 seconds and is not retried; the next poll is the retry.
 
 The health check and the calculation both run with `networkMode: 'always'`. TanStack Query's default parks requests
@@ -642,8 +645,8 @@ npm ships with Node, so there is nothing extra to install. `package-lock.json` i
 - The race detector is not run natively on Windows because it needs cgo; the Docker command above runs it.
 - No CI pipeline; the quality gates are run by hand.
 - Health probes are logged like any request at `info`: one `GET /healthz` line every 10 seconds from the container
-  check, and one `GET /api/v1/health` line every 10 seconds from each visible browser tab. `LOG_LEVEL=warn` hides
-  them, along with every other non-5xx request line.
+  check, and one `GET /api/v1/health` line from each visible browser tab every 10 seconds, after every calculation
+  and whenever the window regains focus. `LOG_LEVEL=warn` hides them, along with every other non-5xx request line.
 - The JavaScript is about 200 kB gzipped, nearly all of it dependencies (React, React Router, TanStack Query, Zod,
   i18next, Axios). They are split into two vendor chunks that stay cached across deploys; the app's own code is about
   12 kB gzipped.

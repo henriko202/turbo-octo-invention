@@ -13,7 +13,7 @@ backend/
 ├── cmd/api/
 │   ├── main.go                # Composition root: signals, config, logger, listener; execute/run(ctx, getenv, stdout) are testable
 │   ├── healthcheck.go         # `api healthcheck`: GETs 127.0.0.1:$PORT/healthz, exits 0/1 (the distroless image has no curl)
-│   └── routes.go              # newHandler: mounts every feature and the middleware stack (the only file importing features)
+│   └── routes.go              # newHandler: mounts every feature and the middleware stack (main.go only opens the SPA's files)
 ├── internal/
 │   ├── calculator/            # The calculation feature
 │   │   ├── operation.go       # Domain: Operation, the operations registry, Calculate, per-operation math rules
@@ -110,7 +110,11 @@ depguard:
     internal-boundaries:
       list-mode: strict
       files: ["**/internal/**"]
-      allow: [$gostd, github.com/henriko202/turbo-octo-invention/backend/internal/platform]
+      allow:
+        [
+          $gostd,
+          github.com/henriko202/turbo-octo-invention/backend/internal/platform,
+        ]
 ```
 
 ```shell

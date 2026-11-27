@@ -180,7 +180,7 @@ export default [
             ]
         },
         rules: {
-            'boundaries/element-types': [
+            'boundaries/dependencies': [
                 'error',
                 {
                     default: 'disallow',
