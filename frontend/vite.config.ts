@@ -21,6 +21,24 @@ export default defineConfig(({ mode }) => {
     },
     server: { proxy: apiProxy },
     preview: { proxy: apiProxy },
+    build: {
+      rolldownOptions: {
+        output: {
+          // Dependencies change far less often than app code: keeping them in their own chunks
+          // lets browsers reuse the cached copies across deploys.
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react',
+                test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/,
+                priority: 2,
+              },
+              { name: 'vendor', test: /node_modules[\\/]/, priority: 1 },
+            ],
+          },
+        },
+      },
+    },
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
@@ -31,6 +49,8 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html', 'lcov'],
+        // `npm run test:coverage` fails below these, so coverage cannot erode unnoticed.
+        thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
         include: ['src/**/*.{ts,tsx}'],
         exclude: [
           // Vendor shadcn/ui primitives.
