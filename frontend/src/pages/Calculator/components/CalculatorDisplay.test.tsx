@@ -43,7 +43,7 @@ describe('CalculatorDisplay', () => {
     expect(screen.getByRole('status', { name: 'Result' })).toHaveClass(expectedClass)
   })
 
-  it('shows the pending state when calculating', () => {
+  it('marks the readout busy and dims it while calculating without rendering pending copy', () => {
     renderWithProviders(
       <CalculatorDisplay
         value="9"
@@ -54,8 +54,10 @@ describe('CalculatorDisplay', () => {
       />,
     )
 
-    expect(screen.getByRole('status', { name: 'Result' })).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Calculating…')).toBeInTheDocument()
+    const output = screen.getByRole('status', { name: 'Result' })
+    expect(output).toHaveAttribute('aria-busy', 'true')
+    expect(output).toHaveClass('opacity-60')
+    expect(screen.queryByText(/calculating/i)).not.toBeInTheDocument()
   })
 
   it('announces error messages with alert semantics', () => {

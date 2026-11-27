@@ -42,6 +42,11 @@
   /* Calculator instrument tokens */
   --color-display: var(--display);
   --color-display-border: var(--display-border);
+  --color-led-bezel: var(--led-bezel);
+  --color-led-off: var(--led-off);
+  --color-led-healthy: var(--led-healthy);
+  --color-led-calculating: var(--led-calculating);
+  --color-led-down: var(--led-down);
   --color-key-digit: var(--key-digit);
   --color-key-digit-hover: var(--key-digit-hover);
   --color-key-digit-foreground: var(--key-digit-foreground);
@@ -103,6 +108,16 @@
   /* Light calculator surface & keycap tiers */
   --display: oklch(0.946 0.009 84);
   --display-border: oklch(0.865 0.012 80);
+  --led-bezel: oklch(0.845 0.01 80);
+  --led-off: oklch(0.855 0.007 82);
+  --led-healthy: oklch(0.58 0.165 148);
+  --led-healthy-glow: oklch(0.58 0.165 148 / 0.42);
+  --led-calculating: oklch(0.755 0.165 82);
+  --led-calculating-glow: oklch(0.755 0.165 82 / 0.5);
+  --led-down: oklch(0.545 0.21 25);
+  --led-down-glow: oklch(0.545 0.21 25 / 0.45);
+  --led-highlight: oklch(1 0 0 / 0.45);
+  --led-inset: oklch(0 0 0 / 0.16);
   --key-digit: oklch(0.975 0.004 84);
   --key-digit-hover: oklch(0.942 0.007 82);
   --key-digit-foreground: oklch(0.18 0.012 70);
@@ -155,6 +170,16 @@
     /* Dark calculator surface & keycap tiers */
     --display: oklch(0.145 0.009 260);
     --display-border: oklch(0.28 0.012 260);
+    --led-bezel: oklch(0.32 0.012 260);
+    --led-off: oklch(0.33 0.01 260);
+    --led-healthy: oklch(0.72 0.18 148);
+    --led-healthy-glow: oklch(0.72 0.18 148 / 0.55);
+    --led-calculating: oklch(0.82 0.165 86);
+    --led-calculating-glow: oklch(0.82 0.165 86 / 0.6);
+    --led-down: oklch(0.65 0.21 25);
+    --led-down-glow: oklch(0.65 0.21 25 / 0.55);
+    --led-highlight: oklch(1 0 0 / 0.35);
+    --led-inset: oklch(0 0 0 / 0.45);
     --key-digit: oklch(0.242 0.011 260);
     --key-digit-hover: oklch(0.285 0.013 260);
     --key-digit-foreground: oklch(0.96 0.005 84);
@@ -170,23 +195,22 @@
   }
 }
 
-@keyframes calc-pending-reveal {
-  from {
-    opacity: 0;
-  }
-  to {
+@keyframes calc-led-pulse {
+  0%,
+  100% {
     opacity: 1;
+  }
+  50% {
+    opacity: 0.48;
   }
 }
 
 @keyframes calc-result-settle {
   from {
     opacity: 0.72;
-    transform: translateY(2px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -201,12 +225,23 @@
   }
 }
 
-.calc-pending-reveal {
-  animation: calc-pending-reveal 160ms ease-out 120ms both;
+.calc-led-unlit {
+  box-shadow: inset 0 1px 1.5px var(--led-inset);
+}
+
+.calc-led-lit {
+  box-shadow:
+    inset 0 1px 1px var(--led-highlight),
+    0 0 0 1px var(--led-bezel),
+    0 0 6px var(--led-glow);
+}
+
+.calc-led-pulse {
+  animation: calc-led-pulse 1.1s ease-in-out infinite;
 }
 
 .calc-result-settle {
-  animation: calc-result-settle 140ms ease-out both;
+  animation: calc-result-settle 140ms ease-out;
 }
 
 .calc-error-enter {
