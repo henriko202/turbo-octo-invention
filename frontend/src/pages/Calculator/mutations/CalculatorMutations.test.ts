@@ -15,15 +15,17 @@ import {
 import { CalculatorQueries } from '../queries/CalculatorQueries'
 import { CalculatorMutations } from './CalculatorMutations'
 
-/** The mutation next to a health query, as on the page, with health checks counted. */
-async function renderWithHealth() {
+/**
+ * The mutation next to a health query, as on the page, with health checks counted. The first
+ * check answers healthy, or fails when `up` is false.
+ */
+async function renderWithHealth({ up = true }: { up?: boolean } = {}) {
   const health = { requests: 0, hang: false }
   server.use(
     http.get(healthUrl, () => {
       health.requests += 1
-      return health.hang
-        ? new Promise<Response>(() => undefined)
-        : HttpResponse.json({ status: 'ok' })
+      if (health.hang) return new Promise<Response>(() => undefined)
+      return up ? HttpResponse.json({ status: 'ok' }) : HttpResponse.error()
     }),
   )
   const rendered = renderHookWithProviders(() => ({
@@ -31,7 +33,7 @@ async function renderWithHealth() {
     calculate: CalculatorMutations.useCalculate(),
   }))
   await waitFor(() => {
-    expect(rendered.result.current.health.isSuccess).toBe(true)
+    expect(rendered.result.current.health.status).toBe(up ? 'success' : 'error')
   })
   return { ...rendered, health }
 }
@@ -143,6 +145,25 @@ describe('CalculatorMutations.useCalculate', () => {
       expect(result.current.health.status).toBe('pending')
     })
     expect(result.current.health.data).toBeUndefined()
+  })
+
+  it('keeps a failed health answer when a calculation gets no answer', async () => {
+    server.use(http.post(calculationsUrl, () => HttpResponse.error()))
+    const { result, health } = await renderWithHealth({ up: false })
+    health.hang = true
+
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] }),
+      ).rejects.toMatchObject({ code: 'network_error' })
+    })
+
+    // The recheck is in flight and the failure is still on record, so the light stays red.
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+    expect(result.current.health.isFetching).toBe(true)
+    expect(result.current.health.errorUpdateCount).toBe(1)
   })
 
   it('keeps the healthy answer when the server answers with a problem', async () => {

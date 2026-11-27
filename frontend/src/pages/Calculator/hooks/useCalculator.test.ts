@@ -166,6 +166,14 @@ describe('useCalculator', () => {
       expect(result.current.errorCode).toBe('network_error')
     })
     expect(result.current.display).toEqual({ kind: 'entry', entry: '9' })
+
+    // Equals sends the square root again once the server is back.
+    server.resetHandlers()
+    press(EQUALS)
+    await waitFor(() => {
+      expect(result.current.display).toEqual({ kind: 'value', value: 3 })
+    })
+    expect(result.current.errorCode).toBeNull()
   })
 
   it('maps an unknown server code to unknown_error', async () => {

@@ -30,12 +30,12 @@ export function AppLoadingFallback() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-3 py-4 sm:px-4 sm:py-8">
+      <main className="flex flex-1 items-center justify-center px-3 py-3 sm:px-4 sm:py-8">
         <div className="w-full max-w-[23.5rem] rounded-3xl border border-border/80 bg-card px-3.5 pt-2 pb-3.5 shadow-sm sm:px-5 sm:pt-2.5 sm:pb-5">
           <div className="mb-2 flex items-center pl-1.5 sm:mb-2.5">
             <Skeleton className="size-2 rounded-full" />
           </div>
-          <div className="mb-3.5 rounded-2xl border border-display-border bg-display px-4 py-3.5 sm:mb-4 sm:px-5 sm:py-4">
+          <div className="mb-3.5 rounded-2xl border border-display-border bg-display px-4 py-3 sm:mb-4 sm:px-5 sm:py-4">
             <div className="flex h-6 items-center justify-end">
               <Skeleton className="h-3.5 w-20 rounded-sm" />
             </div>

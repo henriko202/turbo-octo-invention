@@ -5,8 +5,9 @@ import { CalculatorQueries } from '../queries/CalculatorQueries'
  * Status of the calculator's server connection, for the status light.
  *
  * Precedence: `calculating` while `isPending`; `down` when the last health check failed;
- * `healthy` when the last check succeeded; `checking` before the first answer. The browser's
- * own online/offline flag is not consulted: checks always run (see `CalculatorQueries.useHealth`).
+ * `healthy` when the last check succeeded; `checking` while there is no answer to go by (before
+ * the first one, or after `CalculatorQueries.dropHealthyAnswer`). The browser's own
+ * online/offline flag is not consulted: checks always run (see `CalculatorQueries.useHealth`).
  *
  * "Last check failed" is not just `isError`. A failed refetch after a success keeps
  * `status: 'error'` (`isRefetchError`), but a refetch after a failed *first* load resets the

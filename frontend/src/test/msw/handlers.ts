@@ -37,8 +37,9 @@ const fakeOperations: Record<string, (operands: number[]) => number> = {
 
 /**
  * A fake of the Go API, good enough for tests: computes results (rounded to 15 significant
- * digits like the server) and returns the server's problem for division by zero and negative
- * square roots. Tests that need a specific response override it with `server.use(...)`.
+ * digits; the server also keeps integers up to 2^53 exact, this does not) and returns the
+ * server's problem for division by zero and negative square roots. Tests that need a specific
+ * response override it with `server.use(...)`.
  */
 export const defaultHandlers = [
   http.post(calculationsUrl, async ({ request }) => {

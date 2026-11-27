@@ -54,12 +54,16 @@ function invalidateHealth(queryClient: QueryClient): Promise<void> {
 }
 
 /**
- * Cache helper: forgets the last health answer and checks again now. For when a request got no
- * answer from the server: until the new check settles the status is unknown, so a stale "healthy"
- * must not stay on screen.
+ * Cache helper: forgets a healthy answer and checks again now. For when a request got no answer
+ * from the server: until the new check settles the status is unknown, so a stale "healthy" must
+ * not stay on screen. A failed answer is kept while it is rechecked: "down" is still the best
+ * evidence, and resetting it would blank the light on every failed calculation of an outage.
  */
-function resetHealth(queryClient: QueryClient): Promise<void> {
-  return queryClient.resetQueries({ queryKey: calculatorQueryKeys.health() })
+function dropHealthyAnswer(queryClient: QueryClient): Promise<void> {
+  const queryKey = calculatorQueryKeys.health()
+  return queryClient.getQueryState(queryKey)?.status === 'success'
+    ? queryClient.resetQueries({ queryKey })
+    : invalidateHealth(queryClient)
 }
 
-export const CalculatorQueries = { useHealth, invalidateHealth, resetHealth } as const
+export const CalculatorQueries = { useHealth, invalidateHealth, dropHealthyAnswer } as const

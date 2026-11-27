@@ -12,8 +12,8 @@ import { calculate } from '../requests/calculate'
  *
  * A settled calculation is fresh evidence about the server, so it triggers a health check right
  * away instead of waiting for the next poll. The check is not awaited: the result is not delayed
- * by it. When the calculation got no answer at all, the last health answer is dropped too, so the
- * status light does not show "healthy" while that check is in flight.
+ * by it. When the calculation got no answer at all, a healthy answer is dropped too, so the status
+ * light does not show "healthy" while that check is in flight.
  *
  * `networkMode: 'always'`: by default a mutation started while the browser reports itself
  * offline is parked until it reconnects, which would leave the calculator pending with no error.
@@ -26,7 +26,7 @@ function useCalculate() {
     networkMode: 'always',
     onSettled: (_result, error) => {
       void (gotNoAnswer(error)
-        ? CalculatorQueries.resetHealth(queryClient)
+        ? CalculatorQueries.dropHealthyAnswer(queryClient)
         : CalculatorQueries.invalidateHealth(queryClient))
     },
   })
