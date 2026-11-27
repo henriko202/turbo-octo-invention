@@ -93,6 +93,8 @@ export interface FailedPhase {
   readonly status: 'failed'
   readonly errorCode: CalculatorErrorCode
   readonly calculation: CalculationRequest
+  /** Where the result was going. Equals sends the calculation again with it. */
+  readonly continuation: Continuation
   /** The phase before the key that started the failed calculation. */
   readonly previous: SettledPhase
 }
@@ -146,6 +148,7 @@ export function transition(state: CalculatorState, event: CalculatorEvent): Tran
             status: 'failed',
             errorCode: event.errorCode,
             calculation: state.phase.calculation,
+            continuation: state.phase.continuation,
             previous: state.phase.previous,
           })
         : unchanged(state)
@@ -209,11 +212,16 @@ function pressKey(state: CalculatorState, key: CalculatorKey): Transition {
     case 'evaluating':
       return unchanged(state)
     case 'failed': {
-      // Every key clears the error and acts, in the same press, on the expression as it was
+      // Equals retries: it sends the failed calculation again, and the result goes where it was
+      // going. That is not always what equals does on the expression before the failure: after
+      // `150 + 25 %` fails, the retry is the percentage, not `150 + 25`.
+      if (key.type === 'equals') {
+        return evaluate(state, phase.previous, phase.calculation, phase.continuation)
+      }
+      // Every other key clears the error and acts, in the same press, on the expression as it was
       // before the failed calculation: an operator applies to the operand that is still shown,
-      // `√` and `%` convert it, backspace and the sign key correct it, equals retries. Typing a
-      // number replaces that operand and keeps the operator before it, so `8 ÷ 0 =` then `2` is
-      // `8 ÷ 2`.
+      // `√` and `%` convert it, backspace and the sign key correct it. Typing a number replaces
+      // that operand and keeps the operator before it, so `8 ÷ 0 =` then `2` is `8 ÷ 2`.
       const isTyping = key.type === 'digit' || key.type === 'decimal'
       const previous = isTyping ? withoutShownOperand(phase.previous) : phase.previous
       return pressInSettledPhase(settle(state, previous).state, previous, key)

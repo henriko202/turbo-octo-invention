@@ -10,7 +10,10 @@ import { MAX_ENTRY_DIGITS } from './entry'
  * a second time.
  */
 export const VALUE_MAX_SIGNIFICANT_DIGITS = MAX_ENTRY_DIGITS
-/** Values at or above this magnitude (16+ integer digits) are shown in exponent notation. */
+/**
+ * Values at or above this magnitude (16+ integer digits) are shown in exponent notation, except
+ * the exact integers up to 2^53, which `formatValue` shows in full.
+ */
 export const VALUE_EXPONENT_AT_OR_ABOVE = 10 ** VALUE_MAX_SIGNIFICANT_DIGITS
 /** Non-zero values below this magnitude are shown in exponent notation (same cut-off as JS). */
 export const VALUE_EXPONENT_BELOW = 1e-6

@@ -456,6 +456,7 @@ describe('calculatorMachine', () => {
           status: 'failed',
           errorCode: 'division_by_zero',
           calculation: { operation: 'divide', operands: [1, 0] },
+          continuation: { kind: 'showResult' },
           previous: beforeEquals.phase,
         },
       })
@@ -535,6 +536,30 @@ describe('calculatorMachine', () => {
         operation: 'power',
         operand: entry('99'),
       })
+      // A number typed instead replaces the right operand of that expression.
+      expect(phaseOf(press(chainedFailure, '7').state)).toEqual({
+        status: 'enteringRight',
+        left: 99,
+        operation: 'power',
+        operand: entry('7'),
+      })
+    })
+
+    it('retries a chained calculation on equals, keeping the operator that was pressed', () => {
+      const before = typed('2 + 3')
+      const chainedFailure = fail(press(before, '*').state, 'network_error')
+      const { state, command } = press(chainedFailure, '=')
+
+      expect(command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'add', operands: [2, 3] },
+      })
+      expect(evaluating(state).previous).toBe(before.phase)
+      expect(phaseOf(succeed(state, 5))).toEqual({
+        status: 'operatorSelected',
+        left: 5,
+        operation: 'multiply',
+      })
     })
 
     describe('after a failed square root', () => {
@@ -574,10 +599,29 @@ describe('calculatorMachine', () => {
         })
       })
 
-      it('only clears the error on equals, which has nothing to calculate', () => {
+      it('retries the square root on equals', () => {
         const { state, command } = press(sqrtFailure, '=')
-        expect(state.phase).toBe(before.phase)
-        expect(command).toBeNull()
+        expect(command).toEqual({
+          requestId: 2,
+          calculation: { operation: 'sqrt', operands: [-4] },
+        })
+        expect(evaluating(state)).toMatchObject({
+          continuation: { kind: 'showResult' },
+          previous: before.phase,
+        })
+      })
+
+      it('retries a square root of the right operand on equals, not the pending operator', () => {
+        const rightFailure = fail(press(typed('8 + 9'), 'sqrt').state, 'timeout')
+        const { state, command } = press(rightFailure, '=')
+
+        expect(command?.calculation).toEqual({ operation: 'sqrt', operands: [9] })
+        expect(phaseOf(succeed(state, 3))).toEqual({
+          status: 'enteringRight',
+          left: 8,
+          operation: 'add',
+          operand: value(3),
+        })
       })
 
       it('replaces the operator that was selected when the square root failed', () => {
@@ -797,6 +841,7 @@ describe('calculatorMachine', () => {
         status: 'failed',
         errorCode: 'result_out_of_range',
         calculation: { operation: 'percentage', operands: [25, 150] },
+        continuation: { kind: 'replaceRight', left: 150, operation: 'add' },
         previous: before.phase,
       })
       expect(phaseOf(press(failed, '<').state)).toEqual({
@@ -805,9 +850,21 @@ describe('calculatorMachine', () => {
         operation: 'add',
         operand: entry('2'),
       })
-      expect(press(failed, '=').command?.calculation).toEqual({
+    })
+
+    it('retries the percentage on equals, not the pending operator: 150 + 25 % stays 150 + 37.5', () => {
+      const failed = fail(press(typed('1 5 0 + 2 5'), '%').state, 'timeout')
+      const { state, command } = press(failed, '=')
+
+      expect(command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'percentage', operands: [25, 150] },
+      })
+      expect(phaseOf(succeed(state, 37.5))).toEqual({
+        status: 'enteringRight',
+        left: 150,
         operation: 'add',
-        operands: [150, 25],
+        operand: value(37.5),
       })
     })
 

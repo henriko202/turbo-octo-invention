@@ -27,6 +27,7 @@ const failed: CalculatorPhase = {
   status: 'failed',
   errorCode: 'division_by_zero',
   calculation: { operation: 'divide', operands: [12, 0] },
+  continuation: { kind: 'showResult' },
   previous: enteringRight,
 }
 
