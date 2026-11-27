@@ -1,9 +1,16 @@
+import { onlineManager } from '@tanstack/react-query'
 import { act, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import { ApiError } from '@/lib/api'
-import { calculationsUrl, healthUrl, problemResponse, renderHookWithProviders, server } from '@/test'
+import {
+  calculationsUrl,
+  healthUrl,
+  problemResponse,
+  renderHookWithProviders,
+  server,
+} from '@/test'
 
 import { CalculatorQueries } from '../queries/CalculatorQueries'
 import { CalculatorMutations } from './CalculatorMutations'
@@ -14,7 +21,9 @@ async function renderWithHealth() {
   server.use(
     http.get(healthUrl, () => {
       health.requests += 1
-      return health.hang ? new Promise<Response>(() => undefined) : HttpResponse.json({ status: 'ok' })
+      return health.hang
+        ? new Promise<Response>(() => undefined)
+        : HttpResponse.json({ status: 'ok' })
     }),
   )
   const rendered = renderHookWithProviders(() => ({
@@ -26,6 +35,10 @@ async function renderWithHealth() {
   })
   return { ...rendered, health }
 }
+
+afterEach(() => {
+  onlineManager.setOnline(true)
+})
 
 describe('CalculatorMutations.useCalculate', () => {
   it('resolves with the calculation result', async () => {
@@ -71,6 +84,18 @@ describe('CalculatorMutations.useCalculate', () => {
       await expect(
         result.current.mutateAsync({ operation: 'add', operands: [1, 1] }),
       ).rejects.toMatchObject({ code: 'network_error' })
+    })
+  })
+
+  it('sends the calculation even when the browser reports itself offline', async () => {
+    onlineManager.setOnline(false)
+    const { result } = renderHookWithProviders(() => CalculatorMutations.useCalculate())
+
+    // Parked until reconnect by default, which would leave the calculator pending forever.
+    await act(async () => {
+      await expect(
+        result.current.mutateAsync({ operation: 'add', operands: [2, 3] }),
+      ).resolves.toMatchObject({ result: 5 })
     })
   })
 

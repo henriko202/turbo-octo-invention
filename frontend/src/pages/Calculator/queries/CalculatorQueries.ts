@@ -26,13 +26,17 @@ function healthPollInterval(query: Query<Health, ApiError>): number {
  * regains focus or the browser reconnects, however recent the last answer is.
  *
  * Not retried: the app-wide policy retries network errors twice, which would hide an outage for
- * several seconds. The next poll is the retry. While the browser is offline the fetch is paused
- * (`fetchStatus === 'paused'`) rather than failed.
+ * several seconds. The next poll is the retry.
+ *
+ * `networkMode: 'always'`: the check runs even when the browser reports itself offline.
+ * `navigator.onLine` says whether the machine has a network, not whether this server is
+ * reachable (it often is, on localhost), so the request's own outcome is the only evidence used.
  */
 function useHealth() {
   return useQuery<Health, ApiError>({
     queryKey: calculatorQueryKeys.health(),
     queryFn: ({ signal }) => getHealth(signal),
+    networkMode: 'always',
     retry: false,
     refetchInterval: healthPollInterval,
     refetchIntervalInBackground: false,

@@ -115,6 +115,22 @@ describe('CalculatorQueries.useHealth', () => {
     })
   })
 
+  it('keeps checking while the browser reports itself offline', async () => {
+    onlineManager.setOnline(false)
+    const health = fakeHealth()
+    const { result } = renderHookWithProviders(() => CalculatorQueries.useHealth())
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true)
+    })
+    expect(result.current.fetchStatus).toBe('idle')
+
+    await advance(HEALTH_POLL_INTERVAL_MS)
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+  })
+
   it('checks again when the browser reconnects', async () => {
     const health = fakeHealth()
     const { result } = renderHookWithProviders(() => CalculatorQueries.useHealth())

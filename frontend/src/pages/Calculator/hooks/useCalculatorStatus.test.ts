@@ -148,17 +148,12 @@ describe('useCalculatorStatus', () => {
     expect(result.current).toBe('calculating')
   })
 
-  it('is down while offline before any answer, instead of checking forever', async () => {
+  it('trusts the check, not the browser offline flag: a reachable server is healthy', async () => {
     onlineManager.setOnline(false)
     const health = queuedHealth()
     const { result } = renderStatus()
 
-    expect(result.current).toBe('down')
-    expect(health.requests).toBe(0)
-
-    act(() => {
-      onlineManager.setOnline(true)
-    })
+    // Not parked until the browser reconnects: the check is sent right away.
     await waitFor(() => {
       expect(health.requests).toBe(1)
     })
@@ -167,24 +162,15 @@ describe('useCalculatorStatus', () => {
     await waitFor(() => {
       expect(result.current).toBe('healthy')
     })
-  })
 
-  it('is down when a poll is paused by going offline after a success', async () => {
-    const health = queuedHealth()
-    const { result } = renderStatus()
-    await waitFor(() => {
-      expect(health.requests).toBe(1)
-    })
-    act(health.up)
-    await waitFor(() => {
-      expect(result.current).toBe('healthy')
-    })
-
-    act(() => {
-      onlineManager.setOnline(false)
-    })
+    // Polling continues while "offline", and an unreachable server reads as down.
     await advance(HEALTH_POLL_INTERVAL_MS)
-    expect(result.current).toBe('down')
-    expect(health.requests).toBe(1)
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+    act(health.down)
+    await waitFor(() => {
+      expect(result.current).toBe('down')
+    })
   })
 })
