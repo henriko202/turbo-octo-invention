@@ -11,7 +11,7 @@ const (
 	// it is the precision float64 arithmetic can honestly promise.
 	significantDigits = 15
 
-	// maxExactInteger is 2^53. Every integer of smaller magnitude has an exact
+	// maxExactInteger is 2^53. Every integer up to this magnitude has an exact
 	// float64 representation, so it carries no binary noise to remove.
 	maxExactInteger = 1 << 53
 )
@@ -22,7 +22,7 @@ const (
 // arithmetic leaks noise: 0.1 + 0.2 is 0.30000000000000004 and 1.1 × 1.1 is
 // 1.2100000000000002. Rounding to 15 significant digits removes that noise.
 //
-// Integers below 2^53 are exact and are returned untouched, because rounding
+// Integers up to 2^53 are exact and are returned untouched, because rounding
 // them would destroy real digits: 999999999999999 + 2 must stay
 // 1000000000000001, which has 16 significant digits.
 //
@@ -31,7 +31,7 @@ func normalize(x float64) float64 {
 	if x == 0 {
 		return 0 // -0 == 0, so this also clears the sign bit
 	}
-	if x == math.Trunc(x) && math.Abs(x) < maxExactInteger {
+	if x == math.Trunc(x) && math.Abs(x) <= maxExactInteger {
 		return x
 	}
 	rounded, err := strconv.ParseFloat(strconv.FormatFloat(x, 'g', significantDigits, 64), 64)

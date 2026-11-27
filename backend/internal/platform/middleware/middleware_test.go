@@ -145,6 +145,24 @@ func TestAccessLog(t *testing.T) {
 	}
 }
 
+func TestAccessLogLogsAbortedRequest(t *testing.T) {
+	logger, buf := newLogger()
+	h := AccessLog(logger)(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("partial"))
+		panic(http.ErrAbortHandler)
+	}))
+	defer func() {
+		if v := recover(); !isAbort(v) {
+			t.Errorf("recovered %v, want http.ErrAbortHandler to keep propagating", v)
+		}
+		lines := logLines(t, buf)
+		if len(lines) != 1 || lines[0]["msg"] != "http request" || lines[0]["status"] != float64(200) || lines[0]["bytes"] != float64(7) {
+			t.Errorf("log = %v, want one request line with status 200 and 7 bytes", lines)
+		}
+	}()
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+}
+
 func TestRecover(t *testing.T) {
 	logger, buf := newLogger()
 	h := RequestID(Recover(logger)(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
