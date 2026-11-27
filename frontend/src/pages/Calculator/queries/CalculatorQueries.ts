@@ -46,11 +46,17 @@ function useHealth() {
 }
 
 /**
- * Cache helper: checks health again now, cancelling a check in flight. Only active queries
- * refetch, so this is a no-op when nothing shows the status.
+ * Cache helper: checks health again now. Only active queries refetch, so this is a no-op when
+ * nothing shows the status.
+ *
+ * A check already in flight is cancelled first: it started before whatever prompted this one.
+ * Invalidating alone cancels it only when the query holds data; without data (no answer yet, or
+ * only failures) TanStack Query would wait for the older check instead of starting a new one.
  */
-function invalidateHealth(queryClient: QueryClient): Promise<void> {
-  return queryClient.invalidateQueries({ queryKey: calculatorQueryKeys.health() })
+async function invalidateHealth(queryClient: QueryClient): Promise<void> {
+  const queryKey = calculatorQueryKeys.health()
+  await queryClient.cancelQueries({ queryKey })
+  await queryClient.invalidateQueries({ queryKey })
 }
 
 /**

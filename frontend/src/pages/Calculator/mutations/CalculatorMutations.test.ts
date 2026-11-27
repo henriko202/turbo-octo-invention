@@ -166,6 +166,41 @@ describe('CalculatorMutations.useCalculate', () => {
     expect(result.current.health.errorUpdateCount).toBe(1)
   })
 
+  it('starts a new health check after a calculation, even with an older one still unanswered', async () => {
+    const calculations = { down: true }
+    server.use(
+      http.post(calculationsUrl, async ({ request }) =>
+        calculations.down
+          ? HttpResponse.error()
+          : HttpResponse.json({ ...((await request.json()) as object), result: 2 }),
+      ),
+    )
+    const { result, health } = await renderWithHealth()
+    health.hang = true
+
+    // No answer: the healthy answer is dropped and the recheck hangs.
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] }),
+      ).rejects.toMatchObject({ code: 'network_error' })
+    })
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+
+    // The server is back and a calculation succeeds: the hanging check is not waited for.
+    calculations.down = false
+    health.hang = false
+    await act(async () => {
+      await result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] })
+    })
+
+    await waitFor(() => {
+      expect(result.current.health.status).toBe('success')
+    })
+    expect(health.requests).toBe(3)
+  })
+
   it('keeps the healthy answer when the server answers with a problem', async () => {
     server.use(http.post(calculationsUrl, () => problemResponse(422, 'division_by_zero')))
     const { result, health } = await renderWithHealth()

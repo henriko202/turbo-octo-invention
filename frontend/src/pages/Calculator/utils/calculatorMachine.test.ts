@@ -493,7 +493,8 @@ describe('calculatorMachine', () => {
       })
     })
 
-    it.each(ALL_TOKENS_BUT_CLEAR.filter((token) => !/^[\d.]$/.test(token)))(
+    // Numbers replace the operand and equals retries; both have their own tests.
+    it.each(ALL_TOKENS_BUT_CLEAR.filter((token) => !/^[\d.=]$/.test(token)))(
       'applies %s in one press, exactly as before the failed calculation',
       (token) => {
         // `1 ÷ 0` as it was, with the failed request's id already spent.
@@ -517,6 +518,16 @@ describe('calculatorMachine', () => {
         calculation: { operation: 'divide', operands: [1, 0] },
       })
       expect(state.phase).toMatchObject({ status: 'evaluating', previous: beforeEquals.phase })
+    })
+
+    it('stays on the same expression when the retry fails too, and can then be corrected', () => {
+      const failedAgain = fail(press(failed, '=').state, 'network_error')
+      expect(failedAgain.phase).toEqual({ ...failed.phase, errorCode: 'network_error' })
+
+      expect(press(failedAgain, '4 =').command).toEqual({
+        requestId: 3,
+        calculation: { operation: 'divide', operands: [1, 4] },
+      })
     })
 
     it('lets the user fix the operand and retry', () => {
@@ -865,6 +876,19 @@ describe('calculatorMachine', () => {
         left: 150,
         operation: 'add',
         operand: value(37.5),
+      })
+    })
+
+    it('retries a percentage pressed right after an operator: 150 + % stays 150 + 225', () => {
+      const failed = fail(press(typed('1 5 0 +'), '%').state, 'network_error')
+      const { state, command } = press(failed, '=')
+
+      expect(command?.calculation).toEqual({ operation: 'percentage', operands: [150, 150] })
+      expect(phaseOf(succeed(state, 225))).toEqual({
+        status: 'enteringRight',
+        left: 150,
+        operation: 'add',
+        operand: value(225),
       })
     })
 
