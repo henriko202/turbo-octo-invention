@@ -13,6 +13,7 @@ import {
   appendDecimalPoint,
   appendDigit,
   deleteLastCharacter,
+  isZeroEntry,
   parseEntry,
   toggleEntrySign,
 } from './entry'
@@ -83,7 +84,7 @@ export interface EvaluatingPhase {
   readonly previous: SettledPhase
 }
 
-/** The last calculation failed. The next key dismisses the error. */
+/** The last calculation failed. The next key clears the error and is applied (see `pressKey`). */
 export interface FailedPhase {
   readonly status: 'failed'
   readonly errorCode: CalculatorErrorCode
@@ -203,12 +204,16 @@ function pressKey(state: CalculatorState, key: CalculatorKey): Transition {
   switch (phase.status) {
     case 'evaluating':
       return unchanged(state)
-    case 'failed':
-      // Typing a number starts over; any other key only dismisses the error and brings back the
-      // expression as it was before the failed calculation, so it can be corrected.
-      return key.type === 'digit' || key.type === 'decimal'
-        ? pressInSettledPhase(state, INITIAL_PHASE, key)
-        : settle(state, phase.previous)
+    case 'failed': {
+      // Typing a number starts over. Any other key clears the error and acts, in the same press,
+      // on the expression as it was before the failed calculation: an operator applies to the
+      // operand that is still shown, backspace and the sign key correct it, equals retries.
+      if (key.type === 'digit' || key.type === 'decimal') {
+        return pressInSettledPhase(state, INITIAL_PHASE, key)
+      }
+      const restored = settle(state, phase.previous).state
+      return pressInSettledPhase(restored, phase.previous, key)
+    }
     default:
       return pressInSettledPhase(state, phase, key)
   }
@@ -309,6 +314,10 @@ function selectOperation(
 ): Transition {
   switch (phase.status) {
     case 'enteringLeft':
+      // Minus before any number is its sign, as on paper: `-` `5` types -5, not `0 − 5`.
+      if (operation === 'subtract' && isUntouchedEntry(phase.operand)) {
+        return settle(state, toggleSign(phase))
+      }
       return settle(state, {
         status: 'operatorSelected',
         left: valueOf(phase.operand),
@@ -354,6 +363,11 @@ function applyUnaryOperation(
         operation: phase.operation,
       })
   }
+}
+
+/** No number has been typed yet: the entry is still its initial zero, with or without a sign. */
+function isUntouchedEntry(operand: Operand): boolean {
+  return operand.kind === 'entry' && isZeroEntry(operand.entry)
 }
 
 function valueOf(operand: Operand): number {

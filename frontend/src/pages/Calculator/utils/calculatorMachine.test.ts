@@ -134,6 +134,39 @@ describe('calculatorMachine', () => {
       expect(phaseOf(typed('5 +/- <'))).toEqual({ status: 'enteringLeft', operand: entry('0') })
     })
 
+    it('starts a negative number when minus is pressed before any number', () => {
+      expect(phaseOf(typed('-'))).toEqual({ status: 'enteringLeft', operand: entry('-0') })
+      expect(phaseOf(typed('- 5'))).toEqual({ status: 'enteringLeft', operand: entry('-5') })
+      expect(phaseOf(typed('- . 5'))).toEqual({ status: 'enteringLeft', operand: entry('-0.5') })
+      // Nothing is left of a number that was deleted.
+      expect(phaseOf(typed('5 < -'))).toEqual({ status: 'enteringLeft', operand: entry('-0') })
+      // A second minus takes the sign back.
+      expect(phaseOf(typed('- -'))).toEqual({ status: 'enteringLeft', operand: entry('0') })
+      expect(press(initialCalculatorState, '- 5').commands).toEqual([])
+    })
+
+    it('subtracts once a number has been started, also a negative one', () => {
+      expect(phaseOf(typed('5 -'))).toEqual({
+        status: 'operatorSelected',
+        left: 5,
+        operation: 'subtract',
+      })
+      expect(phaseOf(typed('- 5 -'))).toEqual({
+        status: 'operatorSelected',
+        left: -5,
+        operation: 'subtract',
+      })
+      expect(phaseOf(typed('. -'))).toEqual({
+        status: 'operatorSelected',
+        left: 0,
+        operation: 'subtract',
+      })
+    })
+
+    it.each(['+', '*', '/', '^', '%'])('does not treat %s as a sign', (token) => {
+      expect(phaseOf(typed(token))).toMatchObject({ status: 'operatorSelected', left: 0 })
+    })
+
     it('commits the entry as the left operand when an operator is chosen', () => {
       expect(phaseOf(typed('1 2 . 5 0 *'))).toEqual({
         status: 'operatorSelected',

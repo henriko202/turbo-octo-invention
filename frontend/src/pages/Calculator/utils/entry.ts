@@ -14,7 +14,8 @@ export const INITIAL_ENTRY = '0'
  */
 export const MAX_ENTRY_DIGITS = 15
 
-function isZeroEntry(entry: string): boolean {
+/** The entry before anything is typed into it: `0`, or `-0` after a leading sign. */
+export function isZeroEntry(entry: string): boolean {
   return entry === '0' || entry === '-0'
 }
 
