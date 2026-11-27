@@ -26,7 +26,8 @@ function getValueSizeClass(length: number): string {
 
 /**
  * Recessed instrument display showing the secondary expression line, primary tabular readout,
- * calm delayed pending status, and a fixed-reserve inline error slot that never shifts the keypad.
+ * busy dimming while a request is in flight, and a fixed-reserve inline error slot that never
+ * shifts the keypad.
  */
 export function CalculatorDisplay({
   value,
@@ -39,21 +40,16 @@ export function CalculatorDisplay({
 
   return (
     <div className="mb-3.5 rounded-2xl border border-display-border bg-display px-4 py-3 shadow-[inset_0_1px_2px_rgb(0_0_0/0.05)] sm:mb-4 sm:px-5 sm:py-4">
-      <div className="flex min-h-6 items-center justify-between gap-2">
-        {isPending && (
-          <span className="calc-pending-reveal inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-primary" />
-            {t('display.pending')}
-          </span>
-        )}
-
-        <p
+      <div className="flex min-h-6 items-center justify-end">
+        {/* `group`: a paragraph cannot carry an accessible name, a group can. */}
+        <div
+          role="group"
           aria-label={t('display.expressionLabel')}
           title={expressionText ?? undefined}
-          className="ml-auto min-w-0 truncate text-right text-sm font-medium text-muted-foreground tabular-nums"
+          className="min-w-0 truncate text-right text-sm font-medium text-muted-foreground tabular-nums"
         >
           {expressionText}
-        </p>
+        </div>
       </div>
 
       <div className="mt-1 flex h-12 items-center justify-end overflow-x-auto sm:h-14">

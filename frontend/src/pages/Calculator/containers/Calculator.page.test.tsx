@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { calculationsUrl, renderWithProviders, server } from '@/test'
+import { calculationsUrl, healthUrl, renderWithProviders, server } from '@/test'
 
 import CalculatorPage from './Calculator.page'
 
@@ -84,7 +84,22 @@ describe('CalculatorPage', () => {
     expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('10')
   })
 
-  it('shows the pending state and the translated server error', async () => {
+  it('adds a percentage from the keyboard like Windows Calculator: 150 + 10 % = 165', async () => {
+    const { user } = renderWithProviders(<CalculatorPage />)
+    const result = screen.getByRole('status', { name: 'Result' })
+
+    await user.keyboard('150+10%')
+
+    expect(await screen.findByText('150 + 15')).toHaveAccessibleName('Expression')
+    expect(result).toHaveTextContent(/^15$/)
+
+    await user.keyboard('{Enter}')
+
+    expect(await screen.findByText('150 + 15 =')).toHaveAccessibleName('Expression')
+    expect(result).toHaveTextContent(/^165$/)
+  })
+
+  it('shows the translated server error, then takes another divisor as the message says', async () => {
     const { user } = renderWithProviders(<CalculatorPage />)
 
     await user.keyboard('1/0{Enter}')
@@ -93,9 +108,33 @@ describe('CalculatorPage', () => {
       'Cannot divide by zero. Enter another divisor or clear.',
     )
     expect(screen.getByLabelText('Expression')).toHaveTextContent('1 ÷ 0')
+
+    await user.keyboard('4')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Expression')).toHaveTextContent('1 ÷')
+
+    await user.keyboard('{Enter}')
+    expect(await screen.findByLabelText('Expression')).toHaveTextContent('1 ÷ 4 =')
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent(/^0\.25$/)
   })
 
-  it('marks the display busy while calculating', async () => {
+  it('shows the status LED as healthy after the initial health check succeeds', async () => {
+    renderWithProviders(<CalculatorPage />)
+
+    const led = await screen.findByRole('img', { name: 'Server healthy' })
+    expect(led).toHaveAttribute('data-status', 'healthy')
+  })
+
+  it('shows the status LED as down when the health check fails', async () => {
+    server.use(http.get(healthUrl, () => HttpResponse.error()))
+
+    renderWithProviders(<CalculatorPage />)
+
+    const led = await screen.findByRole('img', { name: 'Server unavailable' })
+    expect(led).toHaveAttribute('data-status', 'down')
+  })
+
+  it('marks the display busy and lights the status LED as calculating while a request is in flight', async () => {
     let release: () => void = () => undefined
     server.use(
       http.post(
@@ -110,15 +149,27 @@ describe('CalculatorPage', () => {
     )
     const { user } = renderWithProviders(<CalculatorPage />)
 
+    expect(await screen.findByRole('img', { name: 'Server healthy' })).toHaveAttribute(
+      'data-status',
+      'healthy',
+    )
+
     await user.click(screen.getByRole('button', { name: '9' }))
     await user.click(screen.getByRole('button', { name: 'Square root' }))
 
     expect(screen.getByRole('status', { name: 'Result' })).toHaveAttribute('aria-busy', 'true')
-    expect(screen.getByText('Calculating…')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Calculating' })).toHaveAttribute(
+      'data-status',
+      'calculating',
+    )
 
     release()
 
     expect(await screen.findByLabelText('Expression')).toHaveTextContent('√9 =')
     expect(screen.getByRole('status', { name: 'Result' })).toHaveAttribute('aria-busy', 'false')
+    expect(screen.getByRole('img', { name: 'Server healthy' })).toHaveAttribute(
+      'data-status',
+      'healthy',
+    )
   })
 })

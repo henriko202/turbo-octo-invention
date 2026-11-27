@@ -12,7 +12,8 @@ import { calculate } from '../requests/calculate'
  *
  * A settled calculation is fresh evidence about the server, so it triggers a health check right
  * away instead of waiting for the next poll. The check is not awaited: the result is not delayed
- * by it.
+ * by it. When the calculation got no answer at all, the last health answer is dropped too, so the
+ * status light does not show "healthy" while that check is in flight.
  *
  * `networkMode: 'always'`: by default a mutation started while the browser reports itself
  * offline is parked until it reconnects, which would leave the calculator pending with no error.
@@ -23,10 +24,17 @@ function useCalculate() {
   return useMutation<CalculationResult, ApiError, CalculationRequest>({
     mutationFn: calculate,
     networkMode: 'always',
-    onSettled: () => {
-      void CalculatorQueries.invalidateHealth(queryClient)
+    onSettled: (_result, error) => {
+      void (gotNoAnswer(error)
+        ? CalculatorQueries.resetHealth(queryClient)
+        : CalculatorQueries.invalidateHealth(queryClient))
     },
   })
+}
+
+/** The request was sent and the server did not answer it (unreachable, or too slow). */
+function gotNoAnswer(error: ApiError | null): boolean {
+  return error?.code === 'network_error' || error?.code === 'timeout'
 }
 
 export const CalculatorMutations = { useCalculate } as const

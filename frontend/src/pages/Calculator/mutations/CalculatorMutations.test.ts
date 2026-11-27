@@ -127,6 +127,41 @@ describe('CalculatorMutations.useCalculate', () => {
     })
   })
 
+  it('forgets the healthy answer when a calculation gets no answer', async () => {
+    server.use(http.post(calculationsUrl, () => HttpResponse.error()))
+    const { result, health } = await renderWithHealth()
+    health.hang = true
+
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'add', operands: [1, 1] }),
+      ).rejects.toMatchObject({ code: 'network_error' })
+    })
+
+    // The new check never answers; meanwhile the status is unknown, not still healthy.
+    await waitFor(() => {
+      expect(result.current.health.status).toBe('pending')
+    })
+    expect(result.current.health.data).toBeUndefined()
+  })
+
+  it('keeps the healthy answer when the server answers with a problem', async () => {
+    server.use(http.post(calculationsUrl, () => problemResponse(422, 'division_by_zero')))
+    const { result, health } = await renderWithHealth()
+    health.hang = true
+
+    await act(async () => {
+      await expect(
+        result.current.calculate.mutateAsync({ operation: 'divide', operands: [1, 0] }),
+      ).rejects.toMatchObject({ code: 'division_by_zero' })
+    })
+
+    await waitFor(() => {
+      expect(health.requests).toBe(2)
+    })
+    expect(result.current.health.status).toBe('success')
+  })
+
   it('does not wait for the health check before resolving', async () => {
     const { result, health } = await renderWithHealth()
     health.hang = true

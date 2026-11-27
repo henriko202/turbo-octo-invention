@@ -24,6 +24,12 @@ function fakeHealth() {
   return state
 }
 
+/**
+ * How far before a poll is due the tests stop to check that it has not run yet. Real time keeps
+ * passing under the fake clock, so the margin has to outlast a slow test run.
+ */
+const POLL_MARGIN_MS = 1_500
+
 async function advance(ms: number) {
   await act(() => vi.advanceTimersByTimeAsync(ms))
 }
@@ -57,10 +63,10 @@ describe('CalculatorQueries.useHealth', () => {
     })
     expect(health.requests).toBe(1)
 
-    await advance(HEALTH_POLL_INTERVAL_MS - 100)
+    await advance(HEALTH_POLL_INTERVAL_MS - POLL_MARGIN_MS)
     expect(health.requests).toBe(1)
 
-    await advance(100)
+    await advance(POLL_MARGIN_MS)
     await waitFor(() => {
       expect(health.requests).toBe(2)
     })
@@ -78,11 +84,11 @@ describe('CalculatorQueries.useHealth', () => {
     expect(health.requests).toBe(1)
 
     // The app-wide policy would have retried after 1 s.
-    await advance(HEALTH_FAILING_POLL_INTERVAL_MS - 100)
+    await advance(HEALTH_FAILING_POLL_INTERVAL_MS - POLL_MARGIN_MS)
     expect(health.requests).toBe(1)
 
     health.up = true
-    await advance(100)
+    await advance(POLL_MARGIN_MS)
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true)
     })

@@ -53,4 +53,13 @@ function invalidateHealth(queryClient: QueryClient): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: calculatorQueryKeys.health() })
 }
 
-export const CalculatorQueries = { useHealth, invalidateHealth } as const
+/**
+ * Cache helper: forgets the last health answer and checks again now. For when a request got no
+ * answer from the server: until the new check settles the status is unknown, so a stale "healthy"
+ * must not stay on screen.
+ */
+function resetHealth(queryClient: QueryClient): Promise<void> {
+  return queryClient.resetQueries({ queryKey: calculatorQueryKeys.health() })
+}
+
+export const CalculatorQueries = { useHealth, invalidateHealth, resetHealth } as const

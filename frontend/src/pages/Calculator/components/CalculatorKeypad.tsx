@@ -2,7 +2,6 @@ import { Delete } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 import {
@@ -128,6 +127,9 @@ export interface CalculatorKeypadProps {
 /**
  * Tactile 22-key calculator keypad. Pointer clicks blur the button after dispatching so subsequent
  * physical-keyboard presses (`Space`, `Enter`) never unexpectedly re-activate a clicked key.
+ *
+ * The keys are plain `<button>`s, not the shared `Button`: every key state is styled per tier
+ * here, and a `Button` variant adds hover colours of its own that the tier classes do not replace.
  */
 export function CalculatorKeypad({
   decimalSeparator,
@@ -154,10 +156,9 @@ export function CalculatorKeypad({
         const isKeyboardPressed = activeKeyId === id
 
         return (
-          <Button
+          <button
             key={id}
             type="button"
-            variant="ghost"
             aria-label={t(definition.labelKey)}
             data-active={isSelectedOperator || undefined}
             data-pressed={isKeyboardPressed || undefined}
@@ -165,9 +166,10 @@ export function CalculatorKeypad({
               handleKeyClick(event, definition.key)
             }}
             className={cn(
+              'inline-flex shrink-0 items-center justify-center whitespace-nowrap outline-none select-none',
               'rounded-xl border tabular-nums transition-[transform,background-color,border-color,box-shadow] duration-100',
               'focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/65',
-              'active:translate-y-0 active:scale-[0.97]',
+              'active:scale-[0.97]',
               colSpan === 2 ? 'col-span-2 h-11 sm:h-12' : 'h-12 sm:h-14',
               TIER_CLASSES[tier],
               isSelectedOperator && 'border-primary/70 ring-2 ring-primary/35',
@@ -177,7 +179,7 @@ export function CalculatorKeypad({
             <span aria-hidden="true" className="inline-flex items-center justify-center">
               {renderKeyFace(id, decimalSeparator)}
             </span>
-          </Button>
+          </button>
         )
       })}
     </div>
