@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   VALUE_EXPONENT_AT_OR_ABOVE,
   VALUE_EXPONENT_BELOW,
+  VALUE_MAX_EXACT_INTEGER,
   VALUE_MAX_SIGNIFICANT_DIGITS,
   formatDisplay,
   formatEntry,
@@ -22,13 +23,24 @@ describe('calculator format', () => {
     [1 / 3, '0.333333333333333', '0,333333333333333'],
     [-123_456_789_012, '-123,456,789,012', '-123.456.789.012'],
     [1_234_567_890_123, '1,234,567,890,123', '1.234.567.890.123'],
-    [1e15, '1E15', '1E15'],
+    [1e15 + 0.5, '1E15', '1E15'],
+    [2 ** 53 + 2, '9.00719925474099E15', '9,00719925474099E15'],
     [2 ** 64, '1.84467440737096E19', '1,84467440737096E19'],
     [0.0000001, '1E-7', '1E-7'],
     [Number.MAX_VALUE, '1.79769313486232E308', '1,79769313486232E308'],
   ])('formats the value %d as %s (en) and %s (pt-BR)', (value, en, ptBr) => {
     expect(formatValue(value, 'en')).toBe(en)
     expect(formatValue(value, 'pt-BR')).toBe(ptBr)
+  })
+
+  it.each([
+    [1e15, '1,000,000,000,000,000'],
+    [1_000_000_000_000_001, '1,000,000,000,000,001'],
+    [-1_000_000_000_000_001, '-1,000,000,000,000,001'],
+    [2 ** 53, '9,007,199,254,740,992'],
+  ])('shows every digit of the integer %d, which the API returns exactly', (value, en) => {
+    expect(VALUE_MAX_EXACT_INTEGER).toBe(2 ** 53)
+    expect(formatValue(value, 'en')).toBe(en)
   })
 
   it('shows a committed operand exactly as the longest possible entry was typed', () => {

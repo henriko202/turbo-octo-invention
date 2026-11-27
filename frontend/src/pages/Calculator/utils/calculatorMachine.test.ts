@@ -461,14 +461,34 @@ describe('calculatorMachine', () => {
       })
     })
 
-    it('starts over when a number is typed', () => {
+    it('replaces the operand shown when a number is typed, keeping the operator', () => {
       expect(phaseOf(press(failed, '7').state)).toEqual({
-        status: 'enteringLeft',
+        status: 'enteringRight',
+        left: 1,
+        operation: 'divide',
         operand: entry('7'),
       })
       expect(phaseOf(press(failed, '.').state)).toEqual({
-        status: 'enteringLeft',
+        status: 'enteringRight',
+        left: 1,
+        operation: 'divide',
         operand: entry('0.'),
+      })
+      expect(press(failed, '. 5 =').command).toEqual({
+        requestId: 2,
+        calculation: { operation: 'divide', operands: [1, 0.5] },
+      })
+    })
+
+    it('replaces a computed right operand when a number is typed', () => {
+      const percent = succeed(press(typed('1 5 0 + 1 0'), '%').state, 15)
+      const failedSum = fail(press(percent, '=').state, 'network_error')
+
+      expect(phaseOf(press(failedSum, '7').state)).toEqual({
+        status: 'enteringRight',
+        left: 150,
+        operation: 'add',
+        operand: entry('7'),
       })
     })
 
@@ -536,6 +556,17 @@ describe('calculatorMachine', () => {
         })
       })
 
+      it('starts a new number when one is typed', () => {
+        expect(phaseOf(press(sqrtFailure, '9').state)).toEqual({
+          status: 'enteringLeft',
+          operand: entry('9'),
+        })
+        expect(phaseOf(press(sqrtFailure, '.').state)).toEqual({
+          status: 'enteringLeft',
+          operand: entry('0.'),
+        })
+      })
+
       it('changes its sign in one press', () => {
         expect(phaseOf(press(sqrtFailure, '+/-').state)).toEqual({
           status: 'enteringLeft',
@@ -559,10 +590,10 @@ describe('calculatorMachine', () => {
           operation: 'divide',
         })
         // Typing the right operand keeps the operator that was selected.
-        expect(phaseOf(press(failedAfterOperator, '/ 2').state)).toEqual({
+        expect(phaseOf(press(failedAfterOperator, '2').state)).toEqual({
           status: 'enteringRight',
           left: -4,
-          operation: 'divide',
+          operation: 'power',
           operand: entry('2'),
         })
       })

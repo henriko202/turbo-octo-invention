@@ -12,6 +12,6 @@ export type Health = z.infer<typeof healthSchema>
  *   claims up or down before it knows.
  * - `healthy`: the last health check succeeded.
  * - `calculating`: a calculation is in flight. Overrides the other states.
- * - `down`: the last health check failed, or the browser is offline.
+ * - `down`: the last health check failed.
  */
 export type CalculatorStatus = 'checking' | 'healthy' | 'calculating' | 'down'

@@ -209,15 +209,14 @@ function pressKey(state: CalculatorState, key: CalculatorKey): Transition {
     case 'evaluating':
       return unchanged(state)
     case 'failed': {
-      // Typing a number starts over. Any other key clears the error and acts, in the same press,
-      // on the expression as it was before the failed calculation: an operator applies to the
-      // operand that is still shown, `√` and `%` convert it, backspace and the sign key correct
-      // it, equals retries.
-      if (key.type === 'digit' || key.type === 'decimal') {
-        return pressInSettledPhase(state, INITIAL_PHASE, key)
-      }
-      const restored = settle(state, phase.previous).state
-      return pressInSettledPhase(restored, phase.previous, key)
+      // Every key clears the error and acts, in the same press, on the expression as it was
+      // before the failed calculation: an operator applies to the operand that is still shown,
+      // `√` and `%` convert it, backspace and the sign key correct it, equals retries. Typing a
+      // number replaces that operand and keeps the operator before it, so `8 ÷ 0 =` then `2` is
+      // `8 ÷ 2`.
+      const isTyping = key.type === 'digit' || key.type === 'decimal'
+      const previous = isTyping ? withoutShownOperand(phase.previous) : phase.previous
+      return pressInSettledPhase(settle(state, previous).state, previous, key)
     }
     default:
       return pressInSettledPhase(state, phase, key)
@@ -248,6 +247,22 @@ function pressInSettledPhase(
       return phase.status === 'enteringRight'
         ? evaluate(state, phase, binaryCalculation(phase), { kind: 'showResult' })
         : unchanged(state)
+  }
+}
+
+/**
+ * The phase with the operand being entered cleared, so that typing starts a new one in its
+ * place. The other phases already start a new operand when a number is typed.
+ */
+function withoutShownOperand(phase: SettledPhase): SettledPhase {
+  switch (phase.status) {
+    case 'enteringLeft':
+      return INITIAL_PHASE
+    case 'enteringRight':
+      return { status: 'operatorSelected', left: phase.left, operation: phase.operation }
+    case 'operatorSelected':
+    case 'showingResult':
+      return phase
   }
 }
 
