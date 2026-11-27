@@ -23,7 +23,8 @@ backend/
 │   │   ├── decode.go          # Transport: request DTO, Content-Type check, body limit, strict JSON decoding
 │   │   ├── problems.go        # Transport: problem codes; maps every error to an RFC 9457 problem
 │   │   └── *_test.go          # Table-driven domain tests, a normalize fuzz test, httptest handler tests
-│   ├── health/                # GET /healthz liveness (probed by the container HEALTHCHECK through `api healthcheck`)
+│   ├── health/                # Liveness: GET /healthz (site mux, probed by the container HEALTHCHECK through
+│   │                          #   `api healthcheck`) and GET /api/v1/health (API mux, polled by the SPA, `no-store`)
 │   ├── spa/                   # Serves the built frontend from STATIC_DIR, index.html fallback for client routes
 │   └── platform/              # Infrastructure. Knows nothing about any feature
 │       ├── config/            # Env → Config (PORT, STATIC_DIR, LOG_LEVEL); reports every invalid value at once
@@ -49,8 +50,8 @@ and `Recover` turns it into a logged 500, so a forgotten mapping fails loudly in
 
 ```text
 RequestID → AccessLog → Recover → SecurityHeaders → root mux
-                                                    ├── /api/, /api → API mux   (problem fallback)  calculator
-                                                    └── /           → site mux  (problem fallback)  health, spa (GET /)
+                                                    ├── /api/, /api → API mux   (problem fallback)  calculator, health (RegisterAPI)
+                                                    └── /           → site mux  (problem fallback)  health (Register), spa (GET /)
 ```
 
 API routes live on their own mux behind the `/api/` prefix. An unknown `/api/` path is answered by that mux with a
@@ -58,6 +59,11 @@ API routes live on their own mux behind the `/api/` prefix. An unknown `/api/` p
 rejects `GET /` next to `/api/` as conflicting patterns, and a method-less catch-all would hide every 405.
 `respond.WithProblemFallback` replaces ServeMux's text/plain 404 and 405 pages with problems and keeps its `Allow`
 header. Without `STATIC_DIR` the SPA is not mounted and the service is API-only.
+
+A feature may mount routes on both muxes through two functions. `health.Register` puts `GET /healthz` on the site mux
+for the container probe; `health.RegisterAPI` puts the same answer at `GET /api/v1/health` on the API mux, because
+`/api/v1` is the only prefix the Vite dev proxy and a typical reverse proxy forward. The browser polls that one, so it
+is sent with `Cache-Control: no-store`.
 
 ## Import Rules
 

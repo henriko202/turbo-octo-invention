@@ -17,7 +17,7 @@ const indexHTML = "<!doctype html><title>app</title>"
 func newSPA(t *testing.T) *spa.App {
 	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(indexHTML), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(indexHTML), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	app, err := spa.Open(dir)
@@ -45,6 +45,8 @@ func TestRoutes(t *testing.T) {
 		{"API prefix without slash", "GET", "/api", 404, "application/problem+json", `"code":"not_found"`, ""},
 		{"health", "GET", "/healthz", 200, "application/json", `{"status":"ok"}`, ""},
 		{"wrong method on health", "POST", "/healthz", 405, "application/problem+json", `"code":"method_not_allowed"`, "GET, HEAD"},
+		{"API health", "GET", "/api/v1/health", 200, "application/json", `{"status":"ok"}`, ""},
+		{"wrong method on API health", "POST", "/api/v1/health", 405, "application/problem+json", `"code":"method_not_allowed"`, "GET, HEAD"},
 	}
 
 	t.Run("API only", func(t *testing.T) {

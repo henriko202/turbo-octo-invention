@@ -20,6 +20,7 @@ import (
 func newHandler(logger *slog.Logger, app *spa.App) http.Handler {
 	api := http.NewServeMux()
 	calculator.Register(api)
+	health.RegisterAPI(api)
 
 	site := http.NewServeMux()
 	health.Register(site)
