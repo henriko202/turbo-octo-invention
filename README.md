@@ -114,10 +114,11 @@ A cross-origin `VITE_API_BASE_URL` would need CORS, which the backend does not i
 
 ## API reference
 
-| Method and path             | Purpose                                                      |
-|-----------------------------|--------------------------------------------------------------|
-| `POST /api/v1/calculations` | Run one calculation.                                         |
-| `GET /healthz`              | Liveness. `200 {"status":"ok"}`. Used by the container check. |
+| Method and path             | Purpose                                                                         |
+|-----------------------------|---------------------------------------------------------------------------------|
+| `POST /api/v1/calculations` | Run one calculation.                                                            |
+| `GET /api/v1/health`        | Liveness for the UI. `200 {"status":"ok"}` with `Cache-Control: no-store`.      |
+| `GET /healthz`              | Liveness. `200 {"status":"ok"}`. Used by the container check.                   |
 
 ### Request
 
@@ -293,6 +294,20 @@ curl -s -X POST http://localhost:8080/api/v1/calculations -H 'Content-Type: appl
 # {"type":"about:blank","title":"Bad Request","status":400,"code":"invalid_json","detail":"Value at \"/operands/0\" has the wrong type."}
 ```
 
+Health, as the UI polls it (this one is shown with `Cache-Control` too; captured from `go run ./cmd/api`):
+
+```shell
+curl -si http://localhost:8080/api/v1/health
+```
+
+```text
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Content-Type: application/json
+
+{"status":"ok"}
+```
+
 #### PowerShell
 
 `Invoke-RestMethod` builds the JSON for you and works in both PowerShell 7 and Windows PowerShell 5.1:
@@ -382,7 +397,7 @@ Backend, statement coverage from `go test -coverprofile`:
 
 | Package                         | Statements |
 |---------------------------------|-----------:|
-| `cmd/api`                       |      83.9% |
+| `cmd/api`                       |      84.2% |
 | `internal/calculator`           |      98.1% |
 | `internal/health`               |     100.0% |
 | `internal/spa`                  |     100.0% |
@@ -400,9 +415,9 @@ Frontend, from `npm run test:coverage`:
 <!-- frontend-coverage:start -->
 | Statements | Branches | Functions | Lines  |
 |-----------:|---------:|----------:|-------:|
-|     98.15% |   96.71% |    96.33% | 98.56% |
+|     98.36% |   97.01% |    96.69% | 98.72% |
 
-26 test files, 338 tests.
+30 test files, 389 tests.
 <!-- frontend-coverage:end -->
 
 `npm run test:coverage` fails if any of the four numbers drops below 90% (`thresholds` in `frontend/vite.config.ts`).
@@ -432,7 +447,7 @@ golangci-lint runs the `standard` set plus gosec, errorlint, revive, gocritic, d
 ├── backend/                    # Go module, standard library only
 │   ├── cmd/api/                # Composition root: main, `api healthcheck`, route wiring
 │   ├── internal/calculator/    # The calculation feature: math, HTTP handler, problem codes, tests
-│   ├── internal/health/        # GET /healthz
+│   ├── internal/health/        # GET /healthz and GET /api/v1/health
 │   ├── internal/spa/           # Serves STATIC_DIR with index.html fallback
 │   ├── internal/platform/      # Feature-agnostic: config, respond (JSON/problems), middleware, server
 │   └── .golangci.yml           # Linters, including the depguard import boundaries
@@ -558,6 +573,31 @@ clear is ignored, requests time out after 10 seconds, and failed calculations ar
 answers in under a millisecond (`duration_ms` in the access log), so the delay is the network round trip; on a slow
 link every key that evaluates waits for it.
 
+Two keys depend on context. Minus pressed before any number is the number's sign, as on paper: `−` `5` types -5
+and sends nothing, where `5` `−` subtracts. The `±` key changes the sign at any point. After a failed calculation the
+error stays on screen with the expression that caused it, and the next key is applied in that same press to the
+expression as it was before the failure: an operator applies to the operand still shown, backspace and `±` correct
+it, and equals retries (useful after a network error). Typing a digit starts a new calculation, as it does after a
+result.
+
+### Status light
+
+A small LED on the calculator body, above the display, shows what the server is doing: green when it answers, amber
+while a calculation is in flight, red when it does not answer, and unlit for the moment after load before the first
+answer. The state comes from `useCalculatorStatus`, which combines the view-model's `isPending` with a TanStack Query
+poll of `GET /api/v1/health`: every 10 seconds while healthy, every 3 seconds while failing so a recovery shows
+quickly, never in a hidden tab, and again whenever the window regains focus or a calculation settles (a calculation
+that dies with a network error turns the light red without waiting for the next poll). A check times out after 3
+seconds and is not retried; the next poll is the retry.
+
+The health check and the calculation both run with `networkMode: 'always'`. TanStack Query's default parks requests
+while the browser reports itself offline, but `navigator.onLine` describes the machine's network, not this server,
+which is often on localhost. The request's own outcome is the only evidence the light uses, and a calculation
+started offline fails with a visible error and does not wait silently for a reconnect.
+
+`/api/v1/health` exists next to `/healthz` because the UI only talks to the `/api` prefix, the one path the Vite
+proxy and a typical reverse proxy forward. Both return the same body; the API one adds `Cache-Control: no-store`.
+
 ### Single-origin deployment
 
 The Go binary serves the SPA (`STATIC_DIR`) next to the API: files from the build, `index.html` for any extensionless
@@ -598,8 +638,9 @@ npm ships with Node, so there is nothing extra to install. `package-lock.json` i
 - No operator precedence, parentheses or expression input; see the keypad model above.
 - The race detector is not run natively on Windows because it needs cgo; the Docker command above runs it.
 - No CI pipeline; the quality gates are run by hand.
-- Healthcheck probes are logged like any request, one `GET /healthz` line every 10 seconds at `info`.
-  `LOG_LEVEL=warn` hides them, along with every other non-5xx request line.
+- Health probes are logged like any request at `info`: one `GET /healthz` line every 10 seconds from the container
+  check, and one `GET /api/v1/health` line every 10 seconds from each visible browser tab. `LOG_LEVEL=warn` hides
+  them, along with every other non-5xx request line.
 - The JavaScript is about 200 kB gzipped, nearly all of it dependencies (React, React Router, TanStack Query, Zod,
   i18next, Axios). They are split into two vendor chunks that stay cached across deploys; the app's own code is about
   12 kB gzipped.
