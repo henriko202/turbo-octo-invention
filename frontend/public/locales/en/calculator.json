@@ -63,11 +63,11 @@
     }
   },
   "errors": {
-    "unsupported_operation": "This operation is not supported.",
-    "invalid_operand_count": "This operation got the wrong number of numbers.",
-    "division_by_zero": "Cannot divide by zero.",
-    "negative_square_root": "Cannot take the square root of a negative number.",
-    "undefined_result": "The result is undefined.",
-    "result_out_of_range": "The result is too large to show."
+    "unsupported_operation": "Operation not supported. Choose another operator.",
+    "invalid_operand_count": "Wrong number of values for this operation. Clear to retry.",
+    "division_by_zero": "Cannot divide by zero. Enter another divisor or clear.",
+    "negative_square_root": "No real square root for negative numbers. Use 0 or higher.",
+    "undefined_result": "That calculation is undefined. Try different numbers.",
+    "result_out_of_range": "Result is too large to display. Try smaller numbers."
   }
 }

@@ -116,10 +116,14 @@ describe('useCalculator', () => {
       calculation: { operation: 'divide', operands: [1, 0] },
     })
 
-    // Any non-number key dismisses the error and brings back `1 ÷ 0`.
+    // A non-number key clears the error and acts on `1 ÷ 0` as it was; there is nothing to delete.
     press({ type: 'backspace' })
     expect(result.current.errorCode).toBeNull()
-    expect(result.current.expression).toEqual({ status: 'incomplete', operation: 'divide', left: 1 })
+    expect(result.current.expression).toEqual({
+      status: 'incomplete',
+      operation: 'divide',
+      left: 1,
+    })
   })
 
   it('shows network_error when the server cannot be reached', async () => {
