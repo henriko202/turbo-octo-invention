@@ -415,9 +415,9 @@ Frontend, from `npm run test:coverage`:
 <!-- frontend-coverage:start -->
 | Statements | Branches | Functions | Lines  |
 |-----------:|---------:|----------:|-------:|
-|     98.36% |   97.01% |    96.69% | 98.72% |
+|     98.40% |   97.12% |    96.77% | 98.75% |
 
-30 test files, 389 tests.
+30 test files, 412 tests.
 <!-- frontend-coverage:end -->
 
 `npm run test:coverage` fails if any of the four numbers drops below 90% (`thresholds` in `frontend/vite.config.ts`).
@@ -566,8 +566,11 @@ clicked with a pointer give up focus, so typing after clicking behaves the same 
 
 The calculator works like a pocket calculator, not an expression parser: `2 + 3 ×` evaluates `2 + 3` when `×` is
 pressed and continues from `5`. There is no operator precedence and no parentheses. Square root applies immediately
-to the number shown. Percentage is a binary operator (`15 % 80 =` gives 12), which differs from the context-dependent
-`%` key of many handheld calculators but maps directly onto the API. Each evaluation is one HTTP request, because the
+to the number shown. So does `%`, which works like the Windows Calculator key: after `+` or `−` it turns the number
+shown into that percent of the left operand (`150 + 25 %` shows `150 + 37.5`, and `=` gives 187.5); after `×`, `÷` or
+`^` it turns it into a plain fraction (`150 × 25 %` is `150 × 0.25`); right after an operator it converts the left
+operand shown (`150 + %` is `150 + 225`); with no operator it gives 0. Each case is still one `percentage` request to
+the API (`[25, 150]`, `[25, 1]`, `[150, 150]`, `[25, 0]`). Each evaluation is one HTTP request, because the
 exercise is a client/server calculator. The trade-off is latency: while a request is in flight every key except
 clear is ignored, requests time out after 10 seconds, and failed calculations are not retried. The server itself
 answers in under a millisecond (`duration_ms` in the access log), so the delay is the network round trip; on a slow
