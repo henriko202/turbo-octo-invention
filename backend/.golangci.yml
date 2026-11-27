@@ -1,0 +1,65 @@
+version: "2"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - depguard
+    - errname
+    - errorlint
+    - gocritic
+    - gosec
+    - intrange
+    - misspell
+    - modernize
+    - nilerr
+    - noctx
+    - perfsprint
+    - revive
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+
+  settings:
+    depguard:
+      rules:
+        # The runtime and the tests use the standard library only.
+        stdlib-only:
+          list-mode: strict
+          files:
+            - $all
+          allow:
+            - $gostd
+            - github.com/henriko202/turbo-octo-invention/backend
+        # Locality of behavior: a package under internal/ may import only the
+        # standard library and platform/. This one rule gives both boundaries:
+        # features never import each other, and platform never imports a
+        # feature. Only cmd/api, which is outside internal/, wires features.
+        internal-boundaries:
+          list-mode: strict
+          files:
+            - "**/internal/**"
+          allow:
+            - $gostd
+            - github.com/henriko202/turbo-octo-invention/backend/internal/platform
+
+  exclusions:
+    presets:
+      - common-false-positives
+      - std-error-handling
+    rules:
+      # httptest.NewRequest builds a server-side request for a handler under
+      # test; there is no outbound call whose context could be cancelled.
+      - path: _test\.go
+        linters: [noctx]
+        text: httptest.NewRequest
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/henriko202/turbo-octo-invention/backend

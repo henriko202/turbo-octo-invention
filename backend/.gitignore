@@ -1,0 +1,10 @@
+# Coverage reports
+coverage.out
+coverage.html
+
+# Build outputs
+/bin/
+/api
+/api.exe
+*.test
+*.test.exe
