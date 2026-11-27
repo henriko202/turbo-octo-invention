@@ -2,24 +2,36 @@
   "app": {
     "title": "Calculadora"
   },
+  "language": {
+    "label": "Idioma",
+    "options": {
+      "en": "Inglês",
+      "pt-BR": "Português (Brasil)"
+    },
+    "codes": {
+      "en": "EN",
+      "pt-BR": "PT-BR"
+    }
+  },
   "routeError": {
     "notFoundTitle": "Página não encontrada",
-    "notFoundDescription": "A página que você procura não existe.",
+    "notFoundDescription": "Não existe nenhuma página neste endereço. Volte para a calculadora para continuar.",
     "unexpectedTitle": "Algo deu errado",
-    "unexpectedDescription": "Ocorreu um erro inesperado. Recarregue a página para tentar novamente.",
-    "backHome": "Voltar para a calculadora"
+    "unexpectedDescription": "A aplicação encontrou um erro inesperado. Recarregue a página ou volte para a calculadora.",
+    "backHome": "Voltar para a calculadora",
+    "reload": "Recarregar página"
   },
   "errors": {
-    "network_error": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
-    "timeout": "O servidor demorou demais para responder. Tente novamente.",
-    "invalid_request": "Não foi possível enviar este cálculo.",
-    "invalid_response": "O servidor enviou uma resposta inesperada.",
-    "unknown_error": "Algo deu errado. Tente novamente.",
-    "invalid_json": "O servidor não conseguiu ler a requisição.",
-    "payload_too_large": "A requisição é grande demais.",
-    "unsupported_media_type": "O formato da requisição não é suportado.",
-    "not_found": "O recurso solicitado não foi encontrado.",
-    "method_not_allowed": "Esta ação não é permitida.",
-    "internal_error": "O servidor encontrou um problema. Tente novamente mais tarde."
+    "network_error": "Sem conexão com o servidor. Verifique a rede e tente de novo.",
+    "timeout": "O servidor demorou para responder. Tente novamente.",
+    "invalid_request": "Não foi possível enviar o cálculo. Limpe e tente de novo.",
+    "invalid_response": "O servidor retornou uma resposta inesperada. Tente de novo.",
+    "unknown_error": "Ocorreu um erro ao calcular. Tente novamente.",
+    "invalid_json": "O servidor não conseguiu ler a solicitação. Tente novamente.",
+    "payload_too_large": "O cálculo enviado ultrapassa o tamanho permitido.",
+    "unsupported_media_type": "Formato de solicitação não suportado. Recarregue e tente de novo.",
+    "not_found": "Serviço de cálculo não encontrado. Tente mais tarde.",
+    "method_not_allowed": "Essa ação não é permitida pelo servidor.",
+    "internal_error": "Problema interno no servidor. Aguarde e tente novamente."
   }
 }
