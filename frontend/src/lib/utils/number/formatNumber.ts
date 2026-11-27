@@ -3,10 +3,14 @@ import { getNumberFormat } from './intl'
 /**
  * Rounds to `digits` significant digits (`1234.5678, 3` → `1230`). Negative zero becomes `0`.
  *
+ * A magnitude next to `Number.MAX_VALUE` can round up past the largest double; it is returned
+ * unrounded rather than as `±Infinity`.
+ *
  * @throws {RangeError} When `digits` is outside 1–100 (the range of `toPrecision`).
  */
 export function roundToSignificantDigits(value: number, digits: number): number {
-  return Number(value.toPrecision(digits))
+  const rounded = Number(value.toPrecision(digits))
+  return Number.isFinite(rounded) ? rounded : value
 }
 
 export interface FormatNumberOptions {
@@ -32,7 +36,8 @@ export function formatNumber(value: number, locale: string, options: FormatNumbe
   const { maximumSignificantDigits, exponentBelow, exponentAtOrAbove } = options
   const rounded = roundToSignificantDigits(value, maximumSignificantDigits)
   const magnitude = Math.abs(rounded)
-  const useExponent = magnitude !== 0 && (magnitude < exponentBelow || magnitude >= exponentAtOrAbove)
+  const useExponent =
+    magnitude !== 0 && (magnitude < exponentBelow || magnitude >= exponentAtOrAbove)
 
   return getNumberFormat(locale, {
     notation: useExponent ? 'scientific' : 'standard',

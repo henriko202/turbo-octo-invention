@@ -39,6 +39,11 @@ describe('roundToSignificantDigits', () => {
     expect(roundToSignificantDigits(value, digits)).toBe(expected)
   })
 
+  it('keeps a value that would round up past the largest double', () => {
+    expect(roundToSignificantDigits(Number.MAX_VALUE, 15)).toBe(Number.MAX_VALUE)
+    expect(roundToSignificantDigits(-Number.MAX_VALUE, 15)).toBe(-Number.MAX_VALUE)
+  })
+
   it('throws outside the toPrecision range', () => {
     expect(() => roundToSignificantDigits(1, 0)).toThrow(RangeError)
   })

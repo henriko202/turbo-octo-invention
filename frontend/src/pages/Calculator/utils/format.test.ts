@@ -10,24 +10,32 @@ import {
 } from './format'
 
 describe('calculator format', () => {
-  it('uses 12 significant digits with exponent cut-offs at 1e12 and 1e-6', () => {
-    expect(VALUE_MAX_SIGNIFICANT_DIGITS).toBe(12)
-    expect(VALUE_EXPONENT_AT_OR_ABOVE).toBe(1e12)
+  it('uses 15 significant digits with exponent cut-offs at 1e15 and 1e-6', () => {
+    expect(VALUE_MAX_SIGNIFICANT_DIGITS).toBe(15)
+    expect(VALUE_EXPONENT_AT_OR_ABOVE).toBe(1e15)
     expect(VALUE_EXPONENT_BELOW).toBe(1e-6)
   })
 
   it.each([
     [1234.5, '1,234.5', '1.234,5'],
     [0.1 + 0.2, '0.3', '0,3'],
-    [1 / 3, '0.333333333333', '0,333333333333'],
+    [1 / 3, '0.333333333333333', '0,333333333333333'],
     [-123_456_789_012, '-123,456,789,012', '-123.456.789.012'],
-    [1_234_567_890_123, '1.23456789012E12', '1,23456789012E12'],
-    [2 ** 64, '1.84467440737E19', '1,84467440737E19'],
+    [1_234_567_890_123, '1,234,567,890,123', '1.234.567.890.123'],
+    [1e15, '1E15', '1E15'],
+    [2 ** 64, '1.84467440737096E19', '1,84467440737096E19'],
     [0.0000001, '1E-7', '1E-7'],
-    [Number.MAX_VALUE, '1.79769313486E308', '1,79769313486E308'],
+    [Number.MAX_VALUE, '1.79769313486232E308', '1,79769313486232E308'],
   ])('formats the value %d as %s (en) and %s (pt-BR)', (value, en, ptBr) => {
     expect(formatValue(value, 'en')).toBe(en)
     expect(formatValue(value, 'pt-BR')).toBe(ptBr)
+  })
+
+  it('shows a committed operand exactly as the longest possible entry was typed', () => {
+    const entry = '999999999999999'
+
+    expect(formatValue(Number(entry), 'en')).toBe(formatEntry(entry, 'en'))
+    expect(formatValue(-0.123456789012345, 'en')).toBe(formatEntry('-0.123456789012345', 'en'))
   })
 
   it.each([
