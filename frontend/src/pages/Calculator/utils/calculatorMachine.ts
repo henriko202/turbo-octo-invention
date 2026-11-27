@@ -62,10 +62,7 @@ export interface ShowingResultPhase {
 
 /** Phases where keys are handled normally (no request in flight, no error shown). */
 export type SettledPhase =
-  | EnteringLeftPhase
-  | OperatorSelectedPhase
-  | EnteringRightPhase
-  | ShowingResultPhase
+  EnteringLeftPhase | OperatorSelectedPhase | EnteringRightPhase | ShowingResultPhase
 
 /** Where the result of an in-flight calculation goes once it arrives. */
 export type Continuation =

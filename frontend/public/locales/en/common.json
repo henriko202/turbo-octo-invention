@@ -2,24 +2,36 @@
   "app": {
     "title": "Calculator"
   },
+  "language": {
+    "label": "Language",
+    "options": {
+      "en": "English",
+      "pt-BR": "Portuguese (Brazil)"
+    },
+    "codes": {
+      "en": "EN",
+      "pt-BR": "PT-BR"
+    }
+  },
   "routeError": {
     "notFoundTitle": "Page not found",
-    "notFoundDescription": "The page you are looking for does not exist.",
+    "notFoundDescription": "There is no page at this address. Head back to the calculator to pick up where you left off.",
     "unexpectedTitle": "Something went wrong",
-    "unexpectedDescription": "An unexpected error occurred. Reload the page to try again.",
-    "backHome": "Back to the calculator"
+    "unexpectedDescription": "The app ran into an unexpected error. Try reloading the page or returning to the calculator.",
+    "backHome": "Back to the calculator",
+    "reload": "Reload page"
   },
   "errors": {
-    "network_error": "Could not reach the server. Check your connection and try again.",
-    "timeout": "The server took too long to respond. Try again.",
-    "invalid_request": "This calculation could not be sent.",
-    "invalid_response": "The server sent an unexpected response.",
-    "unknown_error": "Something went wrong. Try again.",
-    "invalid_json": "The server could not read the request.",
-    "payload_too_large": "The request is too large.",
-    "unsupported_media_type": "The request format is not supported.",
-    "not_found": "The requested resource was not found.",
-    "method_not_allowed": "This action is not allowed.",
-    "internal_error": "The server ran into a problem. Try again later."
+    "network_error": "Could not reach server. Check your connection and retry.",
+    "timeout": "The server took too long to respond. Please try again.",
+    "invalid_request": "Could not send this calculation. Clear and try again.",
+    "invalid_response": "Received an unexpected response from the server. Retry.",
+    "unknown_error": "Something went wrong while calculating. Please retry.",
+    "invalid_json": "The server could not read the request. Please retry.",
+    "payload_too_large": "The calculation request is too large to process.",
+    "unsupported_media_type": "Unsupported request format. Reload and try again.",
+    "not_found": "Calculation service not found. Try again later.",
+    "method_not_allowed": "This calculation action is not allowed by the server.",
+    "internal_error": "The server ran into a problem. Wait a moment and retry."
   }
 }
