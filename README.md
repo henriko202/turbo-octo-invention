@@ -38,12 +38,12 @@ capabilities and sets `no-new-privileges`.
 
 ## Local development
 
-| Tool           | Version                                                                        |
-|----------------|--------------------------------------------------------------------------------|
-| Go             | 1.27 (from `backend/go.mod`)                                                   |
-| Node.js        | 24 LTS                                                                         |
-| npm            | bundled with Node                                                              |
-| Docker/Compose | optional, for the image; verified with Docker 24.0.7 and Compose 2.23.3        |
+| Tool           | Version                                                                 |
+| -------------- | ----------------------------------------------------------------------- |
+| Go             | 1.27 (from `backend/go.mod`)                                            |
+| Node.js        | 24 LTS                                                                  |
+| npm            | bundled with Node                                                       |
+| Docker/Compose | optional, for the image; verified with Docker 24.0.7 and Compose 2.23.3 |
 
 Verified with Go 1.27.4, Node 24.19.0 and npm 12.0.2 on Windows 11, and with Node 24.22.3 / Go 1.27.4 in the Docker
 build stages.
@@ -96,29 +96,29 @@ In PowerShell: `$env:STATIC_DIR = '..\frontend\dist'; go run ./cmd/api`.
 
 Backend (read at startup; invalid values stop the process and are all reported at once):
 
-| Variable     | Default           | Meaning                                                                                                    |
-|--------------|-------------------|------------------------------------------------------------------------------------------------------------|
-| `PORT`       | `8080`            | TCP port, 0 to 65535, on all interfaces. `0` picks a free port.                                            |
-| `STATIC_DIR` | empty (API only)  | Directory of the built SPA. Must contain `index.html` or startup fails. The image sets `/app/web`.         |
-| `LOG_LEVEL`  | `info`            | `debug`, `info`, `warn` or `error`.                                                                        |
+| Variable     | Default          | Meaning                                                                                            |
+| ------------ | ---------------- | -------------------------------------------------------------------------------------------------- |
+| `PORT`       | `8080`           | TCP port, 0 to 65535, on all interfaces. `0` picks a free port.                                    |
+| `STATIC_DIR` | empty (API only) | Directory of the built SPA. Must contain `index.html` or startup fails. The image sets `/app/web`. |
+| `LOG_LEVEL`  | `info`           | `debug`, `info`, `warn` or `error`.                                                                |
 
 Frontend (Vite, read from the environment or `frontend/.env*` files):
 
-| Variable                | Default                 | Meaning                                                                                                              |
-|-------------------------|-------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `VITE_API_BASE_URL`     | `/api/v1`               | Base URL of the API, baked in at build time. An absolute path or an http(s) URL; validated with Zod at startup.      |
-| `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Where `npm run dev` and `npm run preview` forward `/api`. Dev tooling only, not part of the bundle.                  |
+| Variable                | Default                 | Meaning                                                                                                         |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`     | `/api/v1`               | Base URL of the API, baked in at build time. An absolute path or an http(s) URL; validated with Zod at startup. |
+| `VITE_API_PROXY_TARGET` | `http://localhost:8080` | Where `npm run dev` and `npm run preview` forward `/api`. Dev tooling only, not part of the bundle.             |
 
 A cross-origin `VITE_API_BASE_URL` would need CORS, which the backend does not implement (see
 [design decisions](#single-origin-deployment)).
 
 ## API reference
 
-| Method and path             | Purpose                                                                         |
-|-----------------------------|---------------------------------------------------------------------------------|
-| `POST /api/v1/calculations` | Run one calculation.                                                            |
-| `GET /api/v1/health`        | Liveness for the UI. `200 {"status":"ok"}` with `Cache-Control: no-store`.      |
-| `GET /healthz`              | Liveness. `200 {"status":"ok"}`. Used by the container check.                   |
+| Method and path             | Purpose                                                                    |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `POST /api/v1/calculations` | Run one calculation.                                                       |
+| `GET /api/v1/health`        | Liveness for the UI. `200 {"status":"ok"}` with `Cache-Control: no-store`. |
+| `GET /healthz`              | Liveness. `200 {"status":"ok"}`. Used by the container check.              |
 
 ### Request
 
@@ -143,15 +143,15 @@ Operands are echoed as the server parsed them (as float64, with `-0` written as 
 
 ### Operations
 
-| `operation`  | Operands | Result                                                                                                    |
-|--------------|----------|-----------------------------------------------------------------------------------------------------------|
-| `add`        | 2        | a + b                                                                                                     |
-| `subtract`   | 2        | a − b                                                                                                     |
-| `multiply`   | 2        | a × b                                                                                                     |
-| `divide`     | 2        | a ÷ b. Any zero divisor, including 0 ÷ 0 and ÷ −0, is `division_by_zero`.                                 |
+| `operation`  | Operands | Result                                                                                                                                            |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `add`        | 2        | a + b                                                                                                                                             |
+| `subtract`   | 2        | a − b                                                                                                                                             |
+| `multiply`   | 2        | a × b                                                                                                                                             |
+| `divide`     | 2        | a ÷ b. Any zero divisor, including 0 ÷ 0 and ÷ −0, is `division_by_zero`.                                                                         |
 | `power`      | 2        | a<sup>b</sup>. 0<sup>0</sup> = 1. 0 to a negative power is `division_by_zero`. A negative base with a non-integer exponent is `undefined_result`. |
-| `sqrt`       | 1        | √a. a < 0 is `negative_square_root`; √−0 = 0.                                                             |
-| `percentage` | 2        | a % of b, i.e. a × b ÷ 100. `[15, 80]` is 12.                                                             |
+| `sqrt`       | 1        | √a. a < 0 is `negative_square_root`; √−0 = 0.                                                                                                     |
+| `percentage` | 2        | a % of b, i.e. a × b ÷ 100. `[15, 80]` is 12.                                                                                                     |
 
 For every operation, a result that overflows float64 is `result_out_of_range`, a result that underflows becomes `0`,
 and a zero result is always `0`, never `-0`. Non-integer results are rounded to 15 significant digits (see
@@ -163,27 +163,33 @@ Every error is `application/problem+json` ([RFC 9457](https://www.rfc-editor.org
 member:
 
 ```json
-{"type":"about:blank","title":"Unprocessable Content","status":422,"code":"division_by_zero","detail":"Division by zero is undefined."}
+{
+  "type": "about:blank",
+  "title": "Unprocessable Content",
+  "status": 422,
+  "code": "division_by_zero",
+  "detail": "Division by zero is undefined."
+}
 ```
 
 `code` is the contract and never changes meaning. `detail` is an English sentence for developers and logs; clients
 should not display it. Every response, including errors, carries an `X-Request-ID` header that also appears in the
 access log; a well-formed inbound `X-Request-ID` (1 to 128 visible ASCII characters) is kept.
 
-| Status | `code`                   | When                                                                                            |
-|--------|--------------------------|-------------------------------------------------------------------------------------------------|
-| 400    | `invalid_json`           | Body is not JSON, or does not match the schema (missing field, wrong type, unknown field...).   |
-| 400    | `unsupported_operation`  | `operation` is not one of the seven names above (names are case-sensitive).                     |
-| 400    | `invalid_operand_count`  | Wrong number of operands for the operation.                                                     |
-| 413    | `payload_too_large`      | Body over 4096 bytes.                                                                           |
-| 415    | `unsupported_media_type` | `Content-Type` is not `application/json`.                                                       |
-| 422    | `division_by_zero`       | Zero divisor, or zero to a negative power.                                                      |
-| 422    | `negative_square_root`   | Square root of a negative number.                                                               |
-| 422    | `undefined_result`       | The result is not a real number (negative base, non-integer exponent).                          |
-| 422    | `result_out_of_range`    | The result overflows float64.                                                                   |
-| 404    | `not_found`              | No route at this path: any unknown `/api/...` path, or a missing file with an extension.        |
-| 405    | `method_not_allowed`     | Known path, wrong method. The `Allow` header lists the valid ones.                              |
-| 500    | `internal_error`         | Unexpected failure. The cause is logged, never returned.                                        |
+| Status | `code`                   | When                                                                                          |
+| ------ | ------------------------ | --------------------------------------------------------------------------------------------- |
+| 400    | `invalid_json`           | Body is not JSON, or does not match the schema (missing field, wrong type, unknown field...). |
+| 400    | `unsupported_operation`  | `operation` is not one of the seven names above (names are case-sensitive).                   |
+| 400    | `invalid_operand_count`  | Wrong number of operands for the operation.                                                   |
+| 413    | `payload_too_large`      | Body over 4096 bytes.                                                                         |
+| 415    | `unsupported_media_type` | `Content-Type` is not `application/json`.                                                     |
+| 422    | `division_by_zero`       | Zero divisor, or zero to a negative power.                                                    |
+| 422    | `negative_square_root`   | Square root of a negative number.                                                             |
+| 422    | `undefined_result`       | The result is not a real number (negative base, non-integer exponent).                        |
+| 422    | `result_out_of_range`    | The result overflows float64.                                                                 |
+| 404    | `not_found`              | No route at this path: any unknown `/api/...` path, or a missing file with an extension.      |
+| 405    | `method_not_allowed`     | Known path, wrong method. The `Allow` header lists the valid ones.                            |
+| 500    | `internal_error`         | Unexpected failure. The cause is logged, never returned.                                      |
 
 **400 versus 422.** 400 means the request breaks the schema: the server cannot tell what was asked, and sending it
 again unchanged is a client bug. 422 means the request is well-formed and understood, but the math has no
@@ -395,17 +401,17 @@ and test helpers (see `frontend/vite.config.ts`).
 
 Backend, statement coverage from `go test -coverprofile`:
 
-| Package                         | Statements |
-|---------------------------------|-----------:|
-| `cmd/api`                       |      84.2% |
-| `internal/calculator`           |      98.1% |
-| `internal/health`               |     100.0% |
-| `internal/spa`                  |     100.0% |
-| `internal/platform/config`      |     100.0% |
-| `internal/platform/middleware`  |      98.3% |
-| `internal/platform/respond`     |     100.0% |
-| `internal/platform/server`      |      85.7% |
-| **Total**                       |  **95.5%** |
+| Package                        | Statements |
+| ------------------------------ | ---------: |
+| `cmd/api`                      |      84.2% |
+| `internal/calculator`          |      98.1% |
+| `internal/health`              |     100.0% |
+| `internal/spa`                 |     100.0% |
+| `internal/platform/config`     |     100.0% |
+| `internal/platform/middleware` |      98.3% |
+| `internal/platform/respond`    |     100.0% |
+| `internal/platform/server`     |      85.7% |
+| **Total**                      |  **95.5%** |
 
 The uncovered statements in `cmd/api` are `main` itself (signal setup and `os.Exit`); `execute`, `run` and
 `healthcheck` are tested.
@@ -413,26 +419,27 @@ The uncovered statements in `cmd/api` are `main` itself (signal setup and `os.Ex
 Frontend, from `npm run test:coverage`:
 
 <!-- frontend-coverage:start -->
-| Statements | Branches | Functions | Lines  |
-|-----------:|---------:|----------:|-------:|
+
+| Statements | Branches | Functions |  Lines |
+| ---------: | -------: | --------: | -----: |
 |     99.33% |   97.80% |    99.21% | 99.75% |
 
-31 test files, 426 tests.
+31 test files, 428 tests.
 <!-- frontend-coverage:end -->
 
 `npm run test:coverage` fails if any of the four numbers drops below 90% (`thresholds` in `frontend/vite.config.ts`).
 
 ### Quality gates
 
-| Side     | Check                     | Command (from the side's folder)                                              |
-|----------|---------------------------|-------------------------------------------------------------------------------|
-| Backend  | Format                    | `gofmt -l .` (prints nothing when clean)                                      |
-| Backend  | Vet                       | `go vet ./...`                                                                |
-| Backend  | Lint, imports, boundaries | `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run ./...` |
-| Frontend | Lint and boundaries       | `npm run lint`                                                                |
-| Frontend | Format                    | `npm run format:check` (`npm run format` to fix)                              |
-| Frontend | Types                     | `npm run typecheck`                                                           |
-| Frontend | Production build          | `npm run build` (runs the typecheck first)                                    |
+| Side     | Check                     | Command (from the side's folder)                                                                                                                |
+| -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | Format                    | `gofmt -l .` (prints nothing when clean)                                                                                                        |
+| Backend  | Vet                       | `go vet ./...`                                                                                                                                  |
+| Backend  | Lint, imports, boundaries | `go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest run ./...`                                                                |
+| Frontend | Lint and boundaries       | `npm run lint`                                                                                                                                  |
+| Frontend | Format                    | `npm run format:check` (`npm run format` to fix)                                                                                                |
+| Frontend | Types                     | `npm run typecheck`                                                                                                                             |
+| Frontend | Production build          | `npm run build` (runs the typecheck first)                                                                                                      |
 | Docker   | Dockerfile lint           | `docker run --rm -i hadolint/hadolint < Dockerfile` (repo root; in PowerShell `Get-Content Dockerfile \| docker run --rm -i hadolint/hadolint`) |
 
 golangci-lint runs the `standard` set plus gosec, errorlint, revive, gocritic, depguard and others, and checks
@@ -582,8 +589,8 @@ link every key that evaluates waits for it.
 Two keys depend on context. Minus pressed before any number is the number's sign, as on paper: `−` `5` types -5
 and sends nothing, where `5` `−` subtracts. The `±` key changes the sign at any point. After a failed calculation the
 error stays on screen with the expression that caused it, and the next key is applied in that same press to the
-expression as it was before the failure: an operator applies to the operand still shown, and backspace and `±`
-correct it. Typing a number (a digit or the decimal point) replaces the operand shown and keeps the operator before
+expression as it was before the failure: an operator applies to the operand still shown, `√` and `%` convert it, `±` changes its sign, and backspace edits it
+when it was typed (a computed value is never edited digit by digit, here or elsewhere). Typing a number (a digit or the decimal point) replaces the operand shown and keeps the operator before
 it: after `8 ÷ 0 =` fails, `2 =` calculates `8 ÷ 2`. Equals is the retry key (useful after a network error): it
 sends the failed calculation again and puts the result where it was going, so after `150 + 25 %` times out, `=`
 asks for the percentage again and shows `150 + 37.5`.
