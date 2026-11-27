@@ -11,7 +11,8 @@ tests.
 ```text
 backend/
 ├── cmd/api/
-│   ├── main.go                # Composition root: signals, config, logger, listener; run(ctx, getenv, stdout) is testable
+│   ├── main.go                # Composition root: signals, config, logger, listener; execute/run(ctx, getenv, stdout) are testable
+│   ├── healthcheck.go         # `api healthcheck`: GETs 127.0.0.1:$PORT/healthz, exits 0/1 (the distroless image has no curl)
 │   └── routes.go              # newHandler: mounts every feature and the middleware stack (the only file importing features)
 ├── internal/
 │   ├── calculator/            # The calculation feature
@@ -22,7 +23,7 @@ backend/
 │   │   ├── decode.go          # Transport: request DTO, Content-Type check, body limit, strict JSON decoding
 │   │   ├── problems.go        # Transport: problem codes; maps every error to an RFC 9457 problem
 │   │   └── *_test.go          # Table-driven domain tests, a normalize fuzz test, httptest handler tests
-│   ├── health/                # GET /healthz liveness
+│   ├── health/                # GET /healthz liveness (probed by the container HEALTHCHECK through `api healthcheck`)
 │   ├── spa/                   # Serves the built frontend from STATIC_DIR, index.html fallback for client routes
 │   └── platform/              # Infrastructure. Knows nothing about any feature
 │       ├── config/            # Env → Config (PORT, STATIC_DIR, LOG_LEVEL); reports every invalid value at once
