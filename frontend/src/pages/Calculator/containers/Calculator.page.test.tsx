@@ -6,11 +6,11 @@ import { calculationsUrl, renderWithProviders, server } from '@/test'
 
 import CalculatorPage from './Calculator.page'
 
-function keypad() {
-  return within(screen.getByRole('group', { name: 'Keypad' }))
+function keypad(label = 'Keypad') {
+  return within(screen.getByRole('group', { name: label }))
 }
 
-describe('CalculatorPage (placeholder)', () => {
+describe('CalculatorPage', () => {
   it('renders the display and every key', () => {
     renderWithProviders(<CalculatorPage />)
 
@@ -38,8 +38,12 @@ describe('CalculatorPage (placeholder)', () => {
     expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('25')
   })
 
-  it('works from the keyboard and formats for pt-BR', async () => {
+  it('works from the keyboard and formats for pt-BR, including the comma decimal key', async () => {
     const { user } = renderWithProviders(<CalculatorPage />, { language: 'pt-BR' })
+
+    expect(keypad('Teclado').getByRole('button', { name: 'Vírgula decimal' })).toHaveTextContent(
+      ',',
+    )
 
     await user.keyboard('1234,5')
     expect(screen.getByRole('status', { name: 'Resultado' })).toHaveTextContent('1.234,5')
@@ -48,12 +52,46 @@ describe('CalculatorPage (placeholder)', () => {
     expect(screen.getByRole('status', { name: 'Resultado' })).toHaveTextContent(/^0$/)
   })
 
+  it('lets mouse users continue seamlessly on the physical keyboard without Space/Enter surprises', async () => {
+    const { user } = renderWithProviders(<CalculatorPage />)
+    const keys = keypad()
+
+    await user.click(keys.getByRole('button', { name: '7' }))
+    await user.keyboard(' ')
+    await user.keyboard('+3{Enter}')
+
+    expect(await screen.findByLabelText('Expression')).toHaveTextContent('7 + 3 =')
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('10')
+  })
+
+  it('gives Enter to the focused key for keyboard-only users, and = always means equals', async () => {
+    const { user } = renderWithProviders(<CalculatorPage />)
+    const keys = keypad()
+
+    keys.getByRole('button', { name: '7' }).focus()
+    await user.keyboard('{Enter}')
+    keys.getByRole('button', { name: 'Add' }).focus()
+    await user.keyboard('{Enter}')
+    keys.getByRole('button', { name: '3' }).focus()
+    await user.keyboard('{Enter}')
+
+    expect(screen.getByLabelText('Expression')).toHaveTextContent('7 +')
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('3')
+
+    await user.keyboard('=')
+
+    expect(await screen.findByLabelText('Expression')).toHaveTextContent('7 + 3 =')
+    expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent('10')
+  })
+
   it('shows the pending state and the translated server error', async () => {
     const { user } = renderWithProviders(<CalculatorPage />)
 
     await user.keyboard('1/0{Enter}')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot divide by zero.')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Cannot divide by zero. Enter another divisor or clear.',
+    )
     expect(screen.getByLabelText('Expression')).toHaveTextContent('1 ÷ 0')
   })
 

@@ -23,7 +23,7 @@ describe('useCalculatorKeyboard', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it('handles keys pressed on focused elements, e.g. a keypad button', () => {
+  it('handles keys pressed while a control is focused, e.g. a keypad button', () => {
     const press = vi.fn<(key: CalculatorKey) => void>()
     function Harness() {
       useCalculatorKeyboard(press)
@@ -33,10 +33,49 @@ describe('useCalculatorKeyboard', () => {
     const button = screen.getByRole('button')
     button.focus()
 
-    const event = keyDown(button, 'Enter')
+    const digit = keyDown(button, '5')
+    const equals = keyDown(button, '=')
 
-    expect(press).toHaveBeenCalledWith({ type: 'equals' })
+    expect(press.mock.calls).toEqual([[{ type: 'digit', digit: '5' }], [{ type: 'equals' }]])
+    expect([digit.defaultPrevented, equals.defaultPrevented]).toEqual([true, true])
+  })
+
+  it('treats Enter as equals when no control is focused', () => {
+    const press = vi.fn<(key: CalculatorKey) => void>()
+    renderHook(() => {
+      useCalculatorKeyboard(press)
+    })
+
+    const event = keyDown(document.body, 'Enter')
+
+    expect(press).toHaveBeenCalledExactlyOnceWith({ type: 'equals' })
     expect(event.defaultPrevented).toBe(true)
+  })
+
+  it.each([
+    ['a button', <button type="button">7</button>],
+    ['a link', <a href="/somewhere">Somewhere</a>],
+    [
+      'an element nested in a button',
+      <button type="button">
+        <span data-testid="target">7</span>
+      </button>,
+    ],
+    ['a custom button', <div role="button" tabIndex={0} />],
+  ])('leaves Enter to %s so it activates natively', (_, control) => {
+    const press = vi.fn<(key: CalculatorKey) => void>()
+    function Harness() {
+      useCalculatorKeyboard(press)
+      return control
+    }
+    const { container } = render(<Harness />)
+    const target = screen.queryByTestId('target') ?? container.firstElementChild
+    if (!target) throw new Error('control was not rendered')
+
+    const event = keyDown(target, 'Enter')
+
+    expect(press).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
   })
 
   it('leaves unmapped keys and shortcuts alone', () => {

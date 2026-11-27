@@ -18,14 +18,24 @@ function isEditableTarget(target: EventTarget | null): boolean {
   )
 }
 
+/** Controls the browser already activates on `Enter`. */
+const ENTER_ACTIVATED_SELECTOR = 'button, a[href], summary, [role="button"], [role="link"]'
+
+function isActivatedByEnter(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ENTER_ACTIVATED_SELECTOR) !== null
+}
+
 /**
  * Drives the calculator from the physical keyboard while the component is mounted: `0-9`,
  * `.`/`,`, `+ - * /`, `^` (power), `%` (percentage), `Enter`/`=`, `Backspace`, `Escape`/`Delete`
  * (clear). See `keyFromKeyboardEvent` for what is ignored.
  *
- * Listens on `window`, so it works whatever is focused, except text fields. Handled keys call
- * `preventDefault()`: `Enter` on a focused keypad button must not also click that button, and
- * `/` must not open the browser's quick find.
+ * Listens on `window`, so it works whatever is focused, with two exceptions: typing in a text
+ * field, and `Enter` on a focused button or link. There `Enter` keeps its native meaning (activate
+ * that control), so a keyboard user who tabs to a key gets that key and no control elsewhere on
+ * the page has to defend itself against this listener. `=` always means equals.
+ *
+ * Handled keys call `preventDefault()`, e.g. `/` must not open the browser's quick find.
  */
 export function useCalculatorKeyboard(
   press: (key: CalculatorKey) => void,
@@ -33,6 +43,7 @@ export function useCalculatorKeyboard(
 ): void {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || isEditableTarget(event.target)) return
+    if (event.key === 'Enter' && isActivatedByEnter(event.target)) return
     const key = keyFromKeyboardEvent(event)
     if (!key) return
     event.preventDefault()

@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -13,8 +13,7 @@ function isSupportedLanguage(value: string): value is SupportedLanguage {
 
 /**
  * Segmented language selector for switching between the app's supported locales (`en` and `pt-BR`).
- * Blurs pointer clicks so keyboard input stays available to the active page, while keeping `Enter`
- * working for keyboard-only navigation.
+ * Blurs pointer clicks so the next key press goes to the active page instead of the toggle.
  */
 export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   const { t, i18n } = useTranslation('common')
@@ -31,12 +30,6 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
   function handleItemClick(event: MouseEvent<HTMLButtonElement>) {
     if (event.detail > 0) {
       event.currentTarget.blur()
-    }
-  }
-
-  function handleItemKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key === 'Enter') {
-      event.stopPropagation()
     }
   }
 
@@ -59,7 +52,6 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
           size="sm"
           aria-label={t(`language.options.${code}`)}
           onClick={handleItemClick}
-          onKeyDown={handleItemKeyDown}
           className={cn(
             'h-8 min-w-10 rounded-[0.6rem] px-2.5 text-xs font-semibold tracking-wide text-muted-foreground transition-colors hover:text-foreground',
             'data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-xs',
